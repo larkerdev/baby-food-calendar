@@ -1,0 +1,2398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>辅食日历 · 每日食谱与逐月安排</title>
+<style>
+  :root{
+    --bg:#FBF6F0;
+    --card:#FFFFFF;
+    --ink:#2B2724;
+    --muted:#7C7168;
+    --line:#EEE3D7;
+    --accent:#C4703F;
+    --accent-soft:#F6E7DC;
+    --red:#B4483A;
+    --red-soft:#FBEDE9;
+    --radius:18px;
+    --shadow:0 1px 2px rgba(43,39,36,.04),0 8px 24px rgba(43,39,36,.05);
+    --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px 80px}
+  [hidden]{display:none!important}
+
+  /* ===== 顶部导航 ===== */
+  header.top{
+    position:sticky;top:0;z-index:20;
+    background:rgba(251,246,240,.94);
+    backdrop-filter:saturate(160%) blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-inner{
+    max-width:1100px;margin:0 auto;padding:10px 20px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em;font-size:18px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}
+  .logo{
+    width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;
+  }
+  .logo svg{width:23px;height:23px;display:block}
+  .logo img{width:100%;height:100%;object-fit:cover;display:block}
+  .logo.big{width:58px;height:58px;border-radius:17px}
+  .logo.big svg{width:38px;height:38px}
+  .logo-picks{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .logo-pick{
+    width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:#FCF8F3;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--accent);
+    padding:0;transition:.18s;
+  }
+  .logo-pick:hover{border-color:#D3B79C}
+  .logo-pick[aria-pressed="true"]{border-color:#D89A6E;background:var(--accent-soft);box-shadow:0 0 0 2px #F6E7DC}
+  .logo-pick svg{width:26px;height:26px}
+  .logo-pick img{width:100%;height:100%;object-fit:cover;border-radius:13px}
+  .logo-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+  .logo-row .hint{margin:0;font-size:12px}
+  nav.tabs{display:flex;gap:2px;margin-left:4px;background:#F3EADF;padding:4px;border-radius:999px}
+  nav.tabs button{
+    border:none;background:transparent;font-family:inherit;font-size:13px;color:var(--muted);
+    padding:8px 14px;min-height:34px;border-radius:999px;cursor:pointer;transition:.18s;white-space:nowrap;
+  }
+  nav.tabs button[aria-selected="true"]{background:#fff;color:var(--ink);font-weight:500;box-shadow:0 1px 3px rgba(43,39,36,.08)}
+  .top-sub{color:var(--muted);font-size:12.5px;margin-left:auto}
+
+  /* ===== 首屏 ===== */
+  .hero{padding:20px 0 12px}
+  .kicker{
+    display:inline-block;font-size:12px;letter-spacing:.16em;color:var(--accent);
+    background:var(--accent-soft);padding:4px 12px;border-radius:999px;font-weight:500;
+  }
+  h1{
+    font-family:var(--serif);font-weight:700;
+    font-size:clamp(25px,4.4vw,37px);line-height:1.26;
+    margin:10px 0 9px;letter-spacing:.01em;
+  }
+  .lede{color:var(--muted);max-width:620px;margin:0;font-size:15px;line-height:1.72}
+  #firstRun{
+    margin:2px 0 16px;padding:12px 14px;border-radius:12px;background:#FBF3EA;
+    border:1px solid #F2E2D2;font-size:13px;color:#6B625B;line-height:1.75;
+  }
+  #firstRun .btn{margin-left:2px}
+  .stats{display:flex;gap:32px;margin-top:18px;flex-wrap:wrap}
+  .quick{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;margin:16px 0 2px;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .quick::-webkit-scrollbar{display:none}
+  .quick .btn{flex:none;padding:6px 11px;font-size:12.5px}
+  .mdate{font-size:12px;color:var(--muted);letter-spacing:.02em;margin-top:8px;
+    font-variant-numeric:tabular-nums}
+  .stat b{display:block;font-family:var(--serif);font-size:28px;line-height:1.2}
+  .stat span{font-size:12.5px;color:var(--muted)}
+
+  /* ===== 通用区块 ===== */
+  section{margin-top:38px}
+  .sec-head{
+    display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+    position:sticky;top:var(--topH,64px);z-index:8;
+    margin:0 0 12px;padding:10px 0 9px;
+    background:var(--bg);
+    box-shadow:0 6px 12px -10px rgba(43,39,36,.22);
+  }
+  .sec-head.on{box-shadow:0 8px 14px -10px rgba(43,39,36,.28)}
+  /* 标题 + 筛选条一起吸顶 */
+  .sticky-block{
+    position:sticky;top:var(--topH,64px);z-index:8;background:var(--bg);
+    padding-top:10px;margin-top:-10px;padding-bottom:2px;
+    box-shadow:0 6px 12px -10px rgba(43,39,36,.22);
+  }
+  .sticky-block .sec-head{
+    position:static;box-shadow:none;padding:0;margin:0 0 10px;
+  }
+  .sticky-block .filters,.sticky-block .rec-filters{margin-bottom:8px}
+  /* ===== 食谱页：今日/本周/本月/逐月 分段切换 ===== */
+  .seg-bar{
+    position:sticky;top:var(--topH,64px);z-index:10;
+    background:var(--bg);padding:2px 0 0;margin:0 0 4px;
+  }
+  .subseg{display:flex;align-items:stretch;gap:2px;border-bottom:1px solid var(--line);max-width:430px}
+  .subseg .seg-div{width:1px;flex:none;background:var(--line);margin:12px 9px;opacity:.75}
+  .subseg button{
+    flex:1;min-width:0;position:relative;border:none;background:transparent;font-family:inherit;
+    font-size:13.5px;color:var(--muted);padding:9px 2px 10px;
+    cursor:pointer;white-space:nowrap;transition:.18s;
+  }
+  .subseg button:hover{color:var(--ink)}
+  .subseg button[aria-selected="true"]{color:var(--ink);font-weight:600}
+  .subseg button[aria-selected="true"]::after{
+    content:"";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);
+    width:20px;height:2px;border-radius:2px;background:var(--accent);
+  }
+  #view-shike .day-bar,#view-shike .sticky-block{top:calc(var(--topH,64px) + var(--segH,46px))}
+  .search{
+    display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+    border-radius:10px;padding:0 12px;margin-bottom:8px;
+  }
+  .search .sicon{color:var(--muted);display:flex;align-items:center;line-height:1}
+  .search .sicon svg{width:15px;height:15px;display:block}
+  .search input{
+    flex:1;min-width:0;border:none;background:transparent;outline:none;
+    font-family:inherit;font-size:13.5px;color:var(--ink);padding:8px 0;
+  }
+  .search input::placeholder{color:#B6ABA0}
+  h2{font-family:var(--serif);font-size:21px;font-weight:700;margin:0;letter-spacing:.02em}
+  .sec-note{font-size:13px;color:var(--muted)}
+
+  /* ===== 说明卡 ===== */
+  .notes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .note{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;box-shadow:var(--shadow);
+  }
+  .note .n-idx{font-family:var(--serif);color:var(--accent);font-size:12.5px;letter-spacing:.08em}
+  .note h3{font-size:15px;margin:6px 0 8px;font-weight:700}
+  .note p{margin:0;font-size:14px;color:var(--muted);line-height:1.7}
+
+  /* ===== 阶段骨架 ===== */
+  .rail{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);
+    border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  .rail-item{padding:22px 18px;border-right:1px solid var(--line)}
+  .rail-item:last-child{border-right:none}
+  .rail-item .r-month{font-family:var(--serif);font-size:17px;font-weight:700}
+  .rail-item .r-stage{font-size:11px;letter-spacing:.08em;color:var(--accent);margin-top:2px}
+  .rail-item dl{margin:12px 0 0;font-size:13px}
+  .rail-item dt{color:var(--muted);font-size:12px;margin-top:8px}
+  .rail-item dd{margin:1px 0 0;line-height:1.6}
+
+  /* ===== 筛选 ===== */
+  .filters{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;margin-bottom:14px;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .filters::-webkit-scrollbar{display:none}
+  .filters .chip{flex:none;padding:6px 13px;font-size:12.5px}
+  .chip{
+    border:1px solid var(--line);background:var(--card);color:var(--muted);
+    padding:7px 16px;border-radius:999px;font-size:13px;cursor:pointer;font-family:inherit;
+  }
+  .chip:hover{border-color:#DCCDBD}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  /* ===== 月龄卡 ===== */
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+  .mcard{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px;box-shadow:var(--shadow);border-top:3px solid var(--stage);
+    display:flex;flex-direction:column;position:relative;
+  }
+  .mcard.current{box-shadow:0 0 0 2px var(--stage),var(--shadow)}
+  .now-badge{
+    position:absolute;top:-11px;right:18px;background:var(--stage);color:#fff;
+    font-size:11px;letter-spacing:.08em;padding:2px 10px;border-radius:999px;
+  }
+  .mhead{display:flex;align-items:flex-start;gap:14px}
+  .mnum{font-family:var(--serif);font-size:34px;line-height:1;font-weight:700;
+    display:flex;align-items:baseline;gap:3px;flex:none}
+  .mnum small{font-size:12px;font-family:var(--sans);color:var(--muted);font-weight:400;letter-spacing:.06em}
+  .mtitle{min-width:0}
+  .mtitle h3{margin:0;font-size:17px;font-weight:700;line-height:1.45}
+  .tag{display:inline-block;margin-top:6px;font-size:11px;letter-spacing:.08em;
+    color:var(--stage);background:var(--stage-soft);padding:2px 9px;border-radius:999px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+  .chips span{font-size:12px;color:var(--muted);background:#FAF5EF;border:1px solid var(--line);
+    padding:4px 10px;border-radius:8px}
+  .chips span b{color:var(--ink);font-weight:500}
+  .block{margin-top:18px}
+  .block h4{font-size:12px;letter-spacing:.12em;color:var(--muted);font-weight:500;margin:0 0 8px}
+  .block ul{margin:0;padding-left:0;list-style:none}
+  .block ul li{position:relative;padding-left:16px;font-size:14px;line-height:1.72;margin-bottom:6px;color:#3C3733}
+  .block ul li::before{content:"";position:absolute;left:2px;top:.7em;width:5px;height:5px;border-radius:50%;background:var(--stage)}
+  .timeline{list-style:none;margin:0 0 0 4px;padding:0;border-left:1px dashed #E3D6C7}
+  .timeline li{position:relative;padding:0 0 10px 18px;font-size:14px;line-height:1.65}
+  .timeline li::before{content:"";position:absolute;left:-4px;top:.65em;width:7px;height:7px;
+    border-radius:50%;background:#fff;border:2px solid var(--stage)}
+  .timeline li:last-child{padding-bottom:0}
+  .timeline b{display:inline-block;min-width:56px;font-variant-numeric:tabular-nums;font-weight:700;font-size:13px}
+  .timeline span{color:#4A443F}
+  .avoid{margin-top:auto;padding-top:16px;border-top:1px solid var(--line)}
+  .avoid h4{font-size:12px;letter-spacing:.12em;color:var(--red);margin:0 0 6px;font-weight:500}
+  .avoid p{margin:0;font-size:13.5px;color:#5B534D;line-height:1.7}
+
+  /* ===== 速查表 ===== */
+  .table-wrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow-x:auto;box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;min-width:720px;font-size:13.5px}
+  th,td{padding:13px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  thead th{background:#FAF5EF;font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.06em}
+  tbody tr:last-child td{border-bottom:none}
+  tbody td:first-child{font-weight:700;font-family:var(--serif);font-size:14px}
+  .t-note{font-size:13px;color:var(--muted);margin-top:12px}
+
+  /* ===== 食谱 ===== */
+  .recipe-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .recipe{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;box-shadow:var(--shadow)}
+  .recipe h3{font-size:14px;margin:0 0 12px;color:var(--accent);letter-spacing:.04em;font-weight:700}
+  .recipe ul{margin:0;padding:0;list-style:none}
+  .recipe li{font-size:13.5px;line-height:1.7;color:#4A443F;padding:7px 0;border-top:1px solid #F4EBE1}
+  .recipe li:first-child{border-top:none;padding-top:0}
+  .recipe li b{display:block;color:var(--ink);font-weight:600;font-size:13.5px;margin-bottom:2px}
+
+  /* ===== 菜谱页 ===== */
+  .rec-filters{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;margin-bottom:16px;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .rec-filters::-webkit-scrollbar{display:none}
+  .rec-filters .chip{flex:none;padding:6px 13px;font-size:12.5px}
+  .rec-group{margin-bottom:26px}
+  .rec-group h3{
+    font-size:13px;letter-spacing:.1em;color:var(--muted);font-weight:500;
+    margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);
+  }
+  details.rec{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    margin-bottom:10px;box-shadow:0 1px 2px rgba(43,39,36,.03);overflow:hidden;
+  }
+  details.rec[open]{border-color:#DCC9B6}
+  details.rec.hit{box-shadow:0 0 0 2px var(--accent-soft)}
+  details.rec summary{
+    list-style:none;cursor:pointer;padding:14px 18px;
+    display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  }
+  details.rec summary::-webkit-details-marker{display:none}
+  details.rec summary .rc-name{font-size:15px;font-weight:600;color:var(--ink)}
+  details.rec summary .rc-age{font-size:11.5px;color:var(--accent);background:var(--accent-soft);
+    padding:1px 8px;border-radius:999px}
+  details.rec summary .rc-hint{font-size:12.5px;color:var(--muted);margin-left:auto}
+  details.rec summary .rc-hint::after{content:"展开 +";}
+  details.rec[open] summary .rc-hint::after{content:"收起 −"}
+  .rec-body{padding:0 18px 18px;font-size:14px;line-height:1.8;color:#3C3733}
+  .rec-body .rb{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px 0;border-top:1px solid #F4EBE1}
+  .rec-body .rb > b{font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.06em}
+  .rec-body ol{margin:0;padding-left:18px}
+  .rec-body ol li{margin-bottom:4px}
+  .rec-body .tip{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+  .care .rec-body .rb{grid-template-columns:64px 1fr}
+  .care .rc-sign{font-size:12.5px;color:var(--muted);line-height:1.7;width:100%}
+  .care .rec-body .rb > div{color:#3C3733}
+  .care .rec-body .rb.red > b{color:#B4453A}
+  .care .rec-body .rb.red > div{color:#8E3B32}
+
+  /* 今日页菜名跳转 */
+  .rlink{
+    color:var(--ink);text-decoration:none;border-bottom:1px dashed #C9A98C;
+    cursor:pointer;transition:.15s;
+  }
+  .rlink:hover{color:var(--accent);border-bottom-color:var(--accent)}
+
+  /* ===== 红线 ===== */
+  .redline{background:var(--red-soft);border:1px solid #F0D6CF;border-radius:var(--radius);padding:26px 28px}
+  .redline h2{color:var(--red);font-size:19px}
+  .redline ul{margin:16px 0 0;padding-left:0;list-style:none;
+    display:grid;grid-template-columns:repeat(2,1fr);gap:10px 28px}
+  .redline li{position:relative;padding-left:18px;font-size:14px;line-height:1.7;color:#4A3B36}
+  .redline li::before{content:"×";position:absolute;left:0;top:0;color:var(--red);font-weight:700}
+  .vd{margin-top:20px;padding-top:16px;border-top:1px solid #EFD8D1;font-size:14px;color:#4A3B36}
+  .vd b{color:var(--red)}
+
+  /* ===== 监测 ===== */
+  .monitor{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .mon{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;box-shadow:var(--shadow)}
+  .mon h3{margin:0 0 6px;font-size:15px}
+  .mon p{margin:0;font-size:14px;color:var(--muted);line-height:1.7}
+
+  /* ===== 今日页 ===== */
+  .day-bar{
+    position:sticky;top:var(--topH,64px);z-index:9;
+    display:flex;align-items:center;gap:6px;flex-wrap:nowrap;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:10px 14px;box-shadow:var(--shadow);
+  }
+  .nav-arrow{
+    width:30px;height:30px;flex:none;border-radius:50%;border:1px solid var(--line);
+    background:#fff;color:var(--ink);font-size:16px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;padding:0 0 2px;transition:.18s;
+  }
+  .nav-arrow:hover{border-color:#D3B79C;background:#FCF8F3}
+  .day-bar .btn{flex:none;padding:6px 11px;font-size:12.5px}
+  .btn{
+    border:1px solid var(--line);background:#fff;font-family:inherit;font-size:13px;color:var(--ink);
+    padding:7px 14px;border-radius:999px;cursor:pointer;transition:.18s;white-space:nowrap;
+  }
+  .btn:hover{border-color:#D3B79C;background:#FCF8F3}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn.small{padding:5px 12px;font-size:12.5px}
+  .day-bar input[type="date"]{max-width:190px;
+    flex:1;min-width:0;font-family:inherit;font-size:13px;color:var(--ink);background:#FCF8F3;
+    border:1px solid var(--line);border-radius:10px;padding:6px 8px;
+  }
+  .age{margin-left:auto;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .age b{color:var(--ink);font-weight:600}
+
+  .day-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .day-date{font-family:var(--serif);font-size:20px;font-weight:700}
+  .day-meta{font-size:13px;color:var(--muted)}
+  .day-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;border-top:3px solid var(--stage)}
+  .meal{
+    display:grid;grid-template-columns:78px 62px 1fr;gap:14px;align-items:baseline;
+    padding:16px 24px;border-bottom:1px solid #F4EBE1;
+  }
+  .meal:last-child{border-bottom:none}
+  .meal .mt{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .meal .mk{font-size:12px;letter-spacing:.06em;color:var(--stage);background:var(--stage-soft);
+    padding:1px 8px;border-radius:999px;justify-self:start;white-space:nowrap}
+  .meal .md{font-size:14.5px;line-height:1.65;color:#332E2A}
+  .meal .md small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .meal.milk .mk{color:#7C7168;background:#F5EFE7}
+  .meal.milk .md{color:#5B534D}
+  .meal.sleep{background:#FBF7F1}
+  .meal.sleep .mt{color:#9A928A}
+  .meal.sleep .mk{color:#6E7A86;background:#EAF0F5}
+  .meal.sleep .md{color:#5B534D}
+  .meal.sleep .md small{color:#8C8377}
+  .day-foot{padding:16px 24px;background:#FCF8F3;border-top:1px solid var(--line);
+    font-size:13px;color:var(--muted);line-height:1.8}
+  .day-foot b{color:var(--ink);font-weight:500}
+
+  .week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+  .wk{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 12px;
+    cursor:pointer;transition:.18s;text-align:left;font-family:inherit;
+  }
+  .wk:hover{border-color:#D3B79C;transform:translateY(-1px)}
+  .wk[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .wk .wk-d{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .wk .wk-m{font-family:var(--serif);font-size:15px;font-weight:700;margin:2px 0 6px}
+  .wk .wk-lunch{font-size:12px;color:#4A443F;line-height:1.55;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  /* ===== 本周页 ===== */
+  .week-bar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin:16px 0 2px;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .week-bar::-webkit-scrollbar{display:none}
+  .week-bar .btn{flex:none;padding:6px 11px;font-size:12.5px}
+  .week-label{flex:none;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding:0 2px;white-space:nowrap}
+  .week-list{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .wkcard{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:16px 18px;text-align:left;font-family:inherit;cursor:pointer;
+    box-shadow:var(--shadow);transition:.18s;border-left:3px solid var(--stage);
+  }
+  .wkcard:hover{border-color:#D3B79C;transform:translateY(-1px)}
+  .wkcard[aria-current="true"]{box-shadow:0 0 0 2px var(--stage-soft),var(--shadow)}
+  .wkc-head{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+  .wkc-dow{font-weight:700;font-size:14px}
+  .wkc-date{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .wkc-tag{margin-left:auto;font-size:11px;color:var(--stage);background:var(--stage-soft);
+    padding:1px 8px;border-radius:999px;white-space:nowrap}
+  .wkc-row{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:13.5px;
+    line-height:1.6;padding:3px 0;color:#3C3733}
+  .wkc-row b{color:var(--muted);font-weight:500;font-size:12px}
+
+  .stage-panel{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 24px;box-shadow:var(--shadow)}
+  .panel h3{margin:0 0 12px;font-size:13px;letter-spacing:.1em;color:var(--muted);font-weight:500}
+  .panel ul{margin:0;padding-left:0;list-style:none}
+  .panel ul li{position:relative;padding-left:16px;font-size:14px;line-height:1.72;margin-bottom:6px;color:#3C3733}
+  .panel ul li::before{content:"";position:absolute;left:2px;top:.7em;width:5px;height:5px;
+    border-radius:50%;background:var(--accent)}
+  .panel.warn{border-color:#F0D6CF;background:#FDF6F4}
+  .panel.warn h3{color:var(--red)}
+  .panel.warn ul li::before{background:var(--red)}
+  .qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .qgrid div{background:#FAF5EF;border-radius:10px;padding:10px 12px}
+  .qgrid span{display:block;font-size:11px;color:var(--muted);letter-spacing:.05em}
+  .qgrid b{font-size:14px;font-weight:600}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.75}
+
+  /* ===== 设置页 ===== */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
+  .field{display:block;font-size:12px;letter-spacing:.06em;color:var(--muted)}
+  .field em{font-style:normal;font-size:11px;color:#A79A8E}
+  .field input,.field select{
+    display:block;width:100%;margin-top:6px;padding:10px 12px;font-family:inherit;font-size:14.5px;
+    color:var(--ink);background:#FCF8F3;border:1px solid var(--line);border-radius:10px;
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:#D3B79C;background:#fff}
+  .seg{display:flex;gap:8px;margin-top:6px}
+  .seg button{
+    flex:1;border:1px solid var(--line);background:#FCF8F3;font-family:inherit;font-size:13.5px;
+    color:var(--muted);padding:9px 6px;border-radius:10px;cursor:pointer;transition:.18s;
+  }
+  .seg button[aria-pressed="true"]{background:var(--accent-soft);border-color:#E3C3AC;color:#8A4E2B;font-weight:500}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+  .saved-tip{font-size:12.5px;color:#5C7A4E;align-self:center}
+  .preview{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .pv{background:#FAF5EF;border-radius:12px;padding:14px 16px}
+  .pv span{display:block;font-size:11px;color:var(--muted);letter-spacing:.05em}
+  .pv b{font-size:15px;font-weight:600}
+  .pv b small{font-size:11.5px;color:var(--muted);font-weight:400}
+
+  footer{margin-top:56px;padding-top:24px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--muted);line-height:1.9}
+  footer b{color:#5B534D;font-weight:500}
+
+  /* ===== 响应式 ===== */
+  @media (max-width:900px){
+    .notes{grid-template-columns:1fr}
+    .rail{grid-template-columns:repeat(2,1fr)}
+    .rail-item{border-right:none;border-bottom:1px solid var(--line)}
+    .rail-item:nth-child(odd){border-right:1px solid var(--line)}
+    .rail-item:last-child{border-bottom:none}
+    .cards{grid-template-columns:1fr}
+    .recipe-grid{grid-template-columns:1fr}
+    .redline ul{grid-template-columns:1fr}
+    .monitor{grid-template-columns:1fr}
+    .week-grid{grid-template-columns:repeat(4,1fr)}
+    .week-list{grid-template-columns:1fr}
+    .stage-panel{grid-template-columns:1fr}
+    .qgrid{grid-template-columns:repeat(2,1fr)}
+    .form-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    body{font-size:15px}
+    .hero{padding:10px 0 8px}
+    h1{font-size:24px;margin:8px 0 8px}
+    section{margin-top:26px}
+    .sec-head{margin-bottom:12px}
+    .stats{gap:24px}
+    .mcard{padding:20px 18px}
+    .top-sub{display:none}
+    .brand{font-size:16.5px}
+    .brand span:last-child{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    nav.tabs{margin-left:0;order:3;width:100%;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    nav.tabs::-webkit-scrollbar{display:none}
+    nav.tabs button{padding:7px 11px;font-size:12.5px}
+    .rail{grid-template-columns:1fr}
+    .rail-item{border-right:none!important}
+    .meal{grid-template-columns:64px 1fr;gap:6px 10px;padding:14px 18px}
+    .meal .mk{grid-column:2;justify-self:start}
+    .meal .md{grid-column:2}
+    .week-grid{grid-template-columns:repeat(2,1fr)}
+    .day-bar .btn{padding:6px 9px}
+    .sticky-block{padding-top:8px;margin-top:-8px}
+    .sticky-block .sec-note{display:none}
+    .preview{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand"><span class="logo" id="brandLogo"></span><span id="brandName">辅食日历</span></div>
+    <nav class="tabs" role="tablist">
+      <button id="tab-home" role="tab" aria-selected="true">首页</button>
+      <button id="tab-shike" role="tab" aria-selected="false">食谱</button>
+      <button id="tab-recipes" role="tab" aria-selected="false">菜谱</button>
+      <button id="tab-care" role="tab" aria-selected="false">养护</button>
+      <button id="tab-settings" role="tab" aria-selected="false">设置</button>
+    </nav>
+    <div class="top-sub">6月龄 — 2岁</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ==================== 页：食谱（今日 / 本周 / 本月 / 逐月） ==================== -->
+<div class="view" id="view-shike" hidden>
+  <div class="seg-bar">
+    <div class="subseg" role="tablist" aria-label="食谱区间">
+      <button data-sub="today" role="tab" aria-selected="true">今日</button>
+      <button data-sub="week" role="tab" aria-selected="false">本周</button>
+      <span class="seg-div" aria-hidden="true"></span>
+      <button data-sub="calendar" role="tab" aria-selected="false">本月</button>
+      <button data-sub="months" role="tab" aria-selected="false">逐月</button>
+    </div>
+  </div>
+
+<div class="sub" id="sub-today">
+  <div class="hero">
+    <span class="kicker">今日食谱</span>
+    <h1 id="todayTitle">今天吃什么</h1>
+    <p class="lede" id="todayLede">按宝宝的生日自动算月龄，每天打开就是当天的吃睡安排。菜按周轮换，七天不重样。</p>
+  </div>
+
+  <div class="day-bar">
+    <button class="nav-arrow" id="btnPrev" aria-label="前一天" title="前一天">‹</button>
+    <input type="date" id="dayInput">
+    <button class="nav-arrow" id="btnNext" aria-label="后一天" title="后一天">›</button>
+    <button class="btn small" id="btnToday">今天</button>
+    <button class="btn small" data-goto="week">本周</button>
+  </div>
+
+  <section style="margin-top:16px">
+    <div class="day-head">
+      <span class="day-date" id="dayDate"></span>
+      <span class="age" id="ageText"></span>
+      <span class="day-meta" id="dayMeta"></span>
+    </div>
+    <div class="day-card" id="dayCard"></div>
+  </section>
+
+</div>
+
+<!-- ==================== 页 2：本周 ==================== -->
+<div class="sub" id="sub-week" hidden>
+  <div class="hero">
+    <span class="kicker">本周菜单</span>
+    <h1>这一周，<br>七天不重样</h1>
+    <p class="lede">按天轮换的主食和菜，同一周里不重复。点某一天，切到「今日」看那天的吃睡安排。</p>
+    <p class="week-bar">
+      <button class="nav-arrow" id="wkPrev" aria-label="上一周" title="上一周">‹</button>
+      <span class="week-label" id="weekLabel"></span>
+      <button class="nav-arrow" id="wkNext" aria-label="下一周" title="下一周">›</button>
+      <button class="btn primary" id="wkThis">本周</button>
+    </p>
+  </div>
+
+  <section style="margin-top:6px">
+    <div class="sec-head"><h2>七天安排</h2><span class="sec-note" id="weekNote"></span></div>
+    <div class="week-list" id="weekList"></div>
+  </section>
+</div>
+
+<!-- ==================== 页 3：月历（每月记录） ==================== -->
+<div class="sub" id="sub-calendar" hidden>
+  <div class="hero">
+    <span class="kicker">本月 · 只看眼下这一档</span>
+    <h1>这个月吃多少，<br>注意什么</h1>
+    <p class="lede">按宝宝的月龄自动落在当前这一档：这个月的重点、别做的事、一天大概怎么排、一天吃多少。想翻别的月份，切到上面「逐月」。</p>
+    <p class="quick">
+      <button class="btn primary" data-goto="today">今日食谱</button>
+      <button class="btn" data-goto="months">逐月记录</button>
+    </p>
+  </div>
+
+  <section style="margin-top:6px">
+    <div id="thisMonth"></div>
+  </section>
+</div>
+
+<!-- ==================== 页：逐月记录 ==================== -->
+<div class="sub" id="sub-months" hidden>
+  <div class="hero">
+    <span class="kicker">逐月记录 · 6月龄到2岁</span>
+    <h1>一个月一张，<br>翻到自家宝宝那一页</h1>
+    <p class="lede">每张卡是一个月的记录：奶量、餐次、质地、当月重点、一天的时间安排、这个月不该做的事，还标了对应的日期区间。当前月龄那张会框出来。</p>
+    <p class="quick">
+      <button class="btn primary" data-goto="calendar">看本月</button>
+      <button class="btn" data-goto="today">今日食谱</button>
+    </p>
+  </div>
+
+  <section style="margin-top:6px">
+    <div class="sticky-block">
+      <div class="sec-head"><h2>逐月记录</h2><span class="sec-note" id="cardsNote">点标签只看某一阶段</span></div>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+</div><!-- /sub-months -->
+</div><!-- /view-shike -->
+
+<!-- ==================== 页 1：首页（辅食知识） ==================== -->
+<div class="view" id="view-home" hidden>
+  <div class="hero">
+    <span class="kicker" id="homeKicker">辅食日历 · 满 6 月龄到 2 岁</span>
+    <h1>先弄明白怎么喂，<br>再照着逐月记录一天天做</h1>
+    <p class="lede">这一页讲清整段辅食期的通用规则：喂几餐、吃多稠、每天吃多少、哪些不能碰。想直接看安排，就去「食谱」，里面分今日、本周、本月、逐月四段。</p>
+    <p id="firstRun" hidden>还没填宝宝资料。先去「设置」填一次生日，今日、本周、本月、逐月才会按自家宝宝的月龄算。 <button class="btn small" data-goto="settings">去设置</button></p>
+    <p class="quick">
+      <button class="btn primary" data-goto="today">今日食谱</button>
+      <button class="btn" data-goto="week">本周菜单</button>
+      <button class="btn" data-goto="months">逐月记录</button>
+      <button class="btn" data-goto="care">生病怎么喂</button>
+    </p>
+    <div class="stats">
+      <div class="stat"><b>19</b><span>个月龄阶段</span></div>
+      <div class="stat"><b>4</b><span>个喂养阶段</span></div>
+      <div class="stat"><b>3餐2点</b><span>一岁后的节奏</span></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="sec-head"><h2>先用三条把口径对齐</h2></div>
+    <div class="notes">
+      <div class="note">
+        <div class="n-idx">01 / 早产按矫正月龄</div>
+        <h3>看矫正，也看本事</h3>
+        <p>矫正月龄 = 实际月龄 −（早产周数 ÷ 4）。辅食开始以矫正满6月龄为准；但质地推进看孩子表现——能坐稳、见食物张嘴、舌头不往外推，就可以提前半档。</p>
+      </div>
+      <div class="note">
+        <div class="n-idx">02 / 奶是主粮</div>
+        <h3>不为辅食而减奶</h3>
+        <p>7—12月龄奶仍是主要能量来源。不用米汤、稀粥、果汁顶替奶；喝奶太多也会挤掉正餐，一岁后控制在400—500ml。</p>
+      </div>
+      <div class="note">
+        <div class="n-idx">03 / 量是范围</div>
+        <h3>吃八成就够</h3>
+        <p>所有克数都是一天总量参考。新食物一次一种、连吃2—3天，看有没有呕吐、腹泻、皮疹。体重身长沿自己的曲线稳步上行，就是吃对了。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>四个阶段的骨架</h2><span class="sec-note">先看节奏，再翻卡片</span></div>
+    <div class="rail" id="rail"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>每个月吃多少</h2><span class="sec-note">先看量，再看花样</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>月龄</th><th>奶</th><th>谷类</th><th>蔬菜</th><th>水果</th><th>蛋</th><th>肉禽鱼</th><th>油</th><th>盐</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>7—8月</td><td>700—800ml</td><td>20—50g</td><td>25—50g</td><td>20—50g</td><td>蛋黄半个—1个</td><td>25g</td><td>0—5g</td><td>不加</td></tr>
+          <tr><td>9—10月</td><td>600—700ml</td><td>40—50g</td><td>50g</td><td>50g</td><td>25—50g</td><td>30—50g</td><td>5g</td><td>不加</td></tr>
+          <tr><td>11—12月</td><td>500—600ml</td><td>50—75g</td><td>50—100g</td><td>50—100g</td><td>50g</td><td>50—75g</td><td>5—10g</td><td>0—1.5g</td></tr>
+          <tr><td>13—15月</td><td>400—500ml</td><td>50—100g</td><td>50—150g</td><td>50—150g</td><td>50g</td><td>50—75g</td><td>5—10g</td><td>≤1.5g</td></tr>
+          <tr><td>16—18月</td><td>400—500ml</td><td>75—100g</td><td>100—150g</td><td>100—150g</td><td>50g</td><td>50—75g</td><td>10—15g</td><td>≤1.5g</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="t-note">一个鸡蛋约50g，一个鸡蛋大小的肉块约50g，一小碗软饭约用75g生米。</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>做法都在菜谱页</h2><span class="sec-note">二十道常用辅食，含材料、步骤和分量</span></div>
+    <div class="panel">
+      <p style="margin:0 0 14px;font-size:14.5px;color:#4A443F;line-height:1.8">泥糊、软饭、手指食物、家庭菜四类做法单独放在「菜谱」里，每道都写了材料克数、煮多久、怎么调质地。「今日」里的菜名可以直接点进去看做法。</p>
+      <p class="quick" style="margin:0"><button class="btn primary" data-goto="recipes">打开菜谱</button></p>
+    </div>
+  </section>
+
+  <section>
+    <div class="redline">
+      <h2>一岁内必须避开</h2>
+      <ul>
+        <li>盐、糖、酱油、鸡精、料酒等一切调味品</li>
+        <li>蜂蜜（1岁内有肉毒杆菌风险）</li>
+        <li>整粒坚果、爆米花、果冻、汤圆</li>
+        <li>整颗葡萄和圣女果、大块火腿肠</li>
+        <li>果汁、乳饮料、含糖酸奶</li>
+        <li>1岁前用鲜奶替代母乳或配方奶</li>
+        <li>米汤、稀粥、菜水当主食</li>
+        <li>"开胃""助消化"类保健品和中药</li>
+      </ul>
+      <p class="vd"><b>维生素D每天400IU</b>，从出生补到2岁。这一条和吃什么同等重要。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>怎么判断吃得好不好</h2></div>
+    <div class="monitor">
+      <div class="mon"><h3>看曲线，不看单次</h3><p>每1—3个月量身长、体重、头围。沿自己的百分位平稳上行就正常；连续两个月掉两条主要百分位线，找医生。</p></div>
+      <div class="mon"><h3>看精神和小便</h3><p>每天6次以上小便、颜色淡、白天精神好、活动量够，说明能量摄入基本够。</p></div>
+      <div class="mon"><h3>看大便</h3><p>加新食物后大便变稀或次数增多，先停两三天再加。持续血丝便、频繁呕吐、体重不增，及时就诊。</p></div>
+      <div class="mon"><h3>看进食状态</h3><p>能主动张嘴、会用手抓、愿意试新质地，说明喂养方式没问题，量上的起伏不用焦虑。</p></div>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== 页 5：菜谱 ==================== -->
+<div class="view" id="view-recipes" hidden>
+  <div class="hero">
+    <span class="kicker">菜谱 · 二十道常用辅食</span>
+    <h1>怎么做，<br>照着这几步就行</h1>
+    <p class="lede">每道都写了材料克数、火候时间和怎么调质地。「今日」里菜名带下划线的，点一下会跳到这里并展开对应的做法。</p>
+    <p class="quick">
+      <button class="btn" data-goto="today">回今日</button>
+      <button class="btn" data-goto="home">看喂养知识</button>
+    </p>
+  </div>
+
+  <section style="margin-top:6px">
+    <div class="sticky-block">
+      <div class="sec-head"><h2>按阶段分档</h2><span class="sec-note">点标题展开做法</span></div>
+      <div class="rec-filters" id="recFilters"></div>
+      <div class="search">
+        <span class="sicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg></span>
+        <input type="search" id="recSearch" placeholder="搜菜名或食材，比如 南瓜、鳕鱼、豆腐">
+      </div>
+    </div>
+    <div id="recipeList"></div>
+  </section>
+</div>
+
+<!-- ==================== 页 6：日常养护 ==================== -->
+<div class="view" id="view-care" hidden>
+  <div class="hero">
+    <span class="kicker">日常养护 · 十种常见状况</span>
+    <h1>不舒服的时候，<br>饭该怎么吃</h1>
+    <p class="lede">积食、腹泻、便秘、发热这些最常见的情况，先说吃的怎么调、家里怎么护，再说哪些信号别在家硬扛。点开每张卡看细节。</p>
+    <p class="quick">
+      <button class="btn" data-goto="today">回今日</button>
+      <button class="btn" data-goto="recipes">翻菜谱</button>
+    </p>
+  </div>
+
+  <section style="margin-top:6px">
+    <div class="sticky-block">
+      <div class="sec-head"><h2>按状况查</h2><span class="sec-note">点标题展开做法</span></div>
+      <div class="search">
+        <span class="sicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg></span>
+        <input type="search" id="careSearch" placeholder="搜症状，比如 腹泻、咳嗽、积食">
+      </div>
+    </div>
+    <div id="careList"></div>
+  </section>
+
+  <section>
+    <div class="panel warn">
+      <h3>出现这些情况，不用等，直接去医院</h3>
+      <ul>
+        <li>精神明显变差：叫不太醒、软绵绵、一直哭哄不住</li>
+        <li>脱水样子：嘴唇干、哭没眼泪、6 小时以上没尿、眼窝或前囟凹陷</li>
+        <li>呼吸急促、鼻翼扇动、嘴唇发紫、喘鸣</li>
+        <li>持续呕吐喝不进任何液体，或吐物带血、带绿色</li>
+        <li>大便带血、果酱样便，或肚子胀硬、一按就哭</li>
+        <li>3 个月以内宝宝发热；任何年龄抽搐、皮疹压不褪色</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="hint" style="margin-top:18px">这一页是日常参照，不替代医生面诊。宝宝状态判断拿不准时，优先看精神反应和尿量，这两项比体温更能说明问题。</p>
+</div>
+
+<!-- ==================== 页 7：设置 ==================== -->
+<div class="view" id="view-settings" hidden>
+  <div class="hero">
+    <span class="kicker">宝宝资料</span>
+    <h1>先把这几项填好</h1>
+    <p class="lede">月龄、阶段和每天的食谱都从这份资料推算。信息只保存在这台设备的浏览器里，不会上传。</p>
+  </div>
+
+  <section style="margin-top:0">
+    <div class="panel">
+      <h3>外观</h3>
+      <div class="form-grid">
+        <label class="field">网站名称<em>（显示在页面左上角，最多10个字）</em>
+          <input type="text" id="sSiteName" maxlength="10" placeholder="辅食日历">
+        </label>
+        <div class="field">图标<em>（选一个预设、做成文字徽章，或上传自己的图片）</em>
+          <div class="logo-picks" id="logoPicks"></div>
+          <div class="logo-row">
+            <label class="field" style="margin:0;flex:none;width:120px">徽章文字
+              <input type="text" id="sLogoChar" maxlength="2" placeholder="辅">
+            </label>
+            <label class="btn small" for="logoFile">上传图片</label>
+            <input type="file" id="logoFile" accept="image/*" hidden>
+            <span class="hint" id="logoFileTip">选徽章样式后，这里填 1—2 个字</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h3>基本信息</h3>
+      <div class="form-grid">
+        <label class="field">宝宝昵称<em>（用于页面称呼，可留空）</em>
+          <input type="text" id="sNick" maxlength="12" placeholder="比如 糖糖、小二">
+        </label>
+        <label class="field">生日
+          <input type="date" id="sBirth">
+        </label>
+        <div class="field">性别
+          <div class="seg" id="segGender">
+            <button type="button" data-v="girl">女宝宝</button>
+            <button type="button" data-v="boy">男宝宝</button>
+            <button type="button" data-v="none">不填</button>
+          </div>
+        </div>
+        <div class="field">是否早产
+          <div class="seg" id="segPreterm">
+            <button type="button" data-v="no">足月</button>
+            <button type="button" data-v="yes">早产</button>
+          </div>
+        </div>
+        <label class="field" id="weeksField">出生孕周<em>（早产才填，如 34；按40周为足月折算预产期）</em>
+          <input type="number" id="sWeeks" min="24" max="39" step="1" placeholder="例如 34">
+        </label>
+        <div class="field" style="grid-column:1/-1">喂养方式<em>（决定白天哪几顿是母乳、哪几顿吃辅食）</em>
+          <div class="seg" id="segFeed">
+            <button type="button" data-v="home">全天在家</button>
+            <button type="button" data-v="work">白天上班</button>
+            <button type="button" data-v="noon">中午回家一次</button>
+            <button type="button" data-v="bf">全母乳为主</button>
+          </div>
+          <div class="hint" id="feedTip" style="margin-top:10px"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btnSave">保存资料</button>
+        <button class="btn" id="btnReset">恢复默认</button>
+        <button class="btn" id="btnClear">清空本机资料</button>
+        <span class="saved-tip" id="savedTip"></span>
+      </div>
+      <p class="hint" style="margin:12px 0 0">资料只存在这台设备的浏览器里，不会上传。把链接发给别人，对方看到的是空白资料，要自己填一次；共用手机要清掉痕迹，点「清空本机资料」。</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h3>加装到手机日历</h3>
+      <p class="hint" style="margin:0 0 14px">把本周每天的辅食和喂奶时间点做成日历事件，到点手机自己响。只加这一周，不会一次塞进很多条；下周想接着提醒，回来再点一次就行。</p>
+      <div class="actions" style="margin:0">
+        <button class="btn primary" id="icsWeek">添加本周</button>
+        <button class="btn" id="icsMonth">添加本月</button>
+        <span class="saved-tip" id="icsTip"></span>
+      </div>
+      <p class="hint" style="margin-top:12px">iPhone：点按钮后选「添加到日历」；安卓：下载后用「日历 → 导入」选这个 .ics 文件。时间按当前喂养方式和你填的生日算，改了设置就重新导入一次。</p>
+      <details class="rec" style="margin-top:14px">
+        <summary><span class="rc-name">已经加过了，想取消怎么弄</span><span class="rc-hint"></span></summary>
+        <div class="rec-body">
+          <div class="rb"><b>iPhone</b><div>打开「日历」，点底部「搜索」，输入「辅食」，这一批事件会一起列出来，多选删除即可。</div></div>
+          <div class="rb"><b>安卓</b><div>日历 App 里搜「辅食」逐条删；用 Google 日历的话，网页版搜「辅食 ·」可以一次全选删掉。</div></div>
+          <div class="rb"><b>为什么</b><div>网页没有手机日历的读写权限，能写进去靠的是把你下载的文件交给系统日历处理，删也只能在日历 App 里删。所以事件标题统一带「辅食 ·」前缀，就是为了这一步好搜、好一起清掉。</div></div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>按这份资料算出来的</h2><span class="sec-note">保存后今日页会同步更新</span></div>
+    <div class="preview" id="preview"></div>
+    <p class="hint">早产宝宝按矫正月龄对照辅食方案。这个口径只在设置页出现：今日、本周、本月、逐月、菜谱都直接按矫正后的月龄出内容，页面上只显示实际月龄，不额外标注「矫正」，免得看着别扭。</p>
+  </section>
+</div>
+
+<footer style="margin-top:56px;padding-top:24px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);line-height:1.9">
+  <b>参考依据：</b>《中国居民膳食指南（2022）》7—24月龄婴幼儿喂养指南；中国营养学会《7—24月龄婴幼儿平衡膳食宝塔》。<br>
+  <b>使用提醒：</b>早产宝宝的追赶生长有个体节奏，辅食推进与奶量调整建议在每次儿保时和医生对一次。本页为日常参照，不替代个体化医嘱。<br>
+  <span id="footBrand" style="display:inline-block;margin-top:10px;color:var(--accent);font-weight:600">辅食日历</span>
+</footer>
+
+</div><!-- /wrap -->
+
+<script>
+/* ==================== 基础数据 ==================== */
+const STAGES = [
+  {id:"s0", range:"6月",    name:"第一口", color:"#B96A4B", soft:"#F7E7E0", milk:"700—800ml", meals:"1餐（1—2小勺起）", texture:"稀糊，能缓慢滴落"},
+  {id:"s1", range:"7—8月",  name:"起步期", color:"#C4703F", soft:"#F8E9DE", milk:"700—800ml", meals:"1—2餐", texture:"稠泥糊、细末"},
+  {id:"s2", range:"9—10月", name:"进阶期", color:"#7C9668", soft:"#EDF1E7", milk:"600—700ml", meals:"2—3餐", texture:"小颗粒、软烂碎末"},
+  {id:"s3", range:"11—12月",name:"成形期", color:"#B08A3E", soft:"#F7EFDC", milk:"500—600ml", meals:"3餐+1点心", texture:"软饭、小块"},
+  {id:"s4", range:"13—15月",name:"自主期", color:"#7A8AA6", soft:"#EAEDF3", milk:"400—500ml", meals:"3餐+2点心", texture:"家庭食物切小块"},
+  {id:"s5", range:"16—18月",name:"同桌期", color:"#A0627E", soft:"#F4E8EE", milk:"400—500ml", meals:"3餐+2点心", texture:"家庭食物，略切碎"},
+  {id:"s6", range:"19—24月",name:"家庭餐桌", color:"#6E8B7B", soft:"#E8F0EB", milk:"350—500ml", meals:"3餐+2点心", texture:"家庭食物，切小块"}
+];
+
+const MONTHS = [
+  {m:6, s:"s0", title:"满6月龄，第一口从铁开始", milk:"700—800ml", meals:"1餐（1—2小勺）", texture:"稀糊，能缓慢滴落",
+   points:[
+     "满6月龄（出生满180天）开始加辅食，不早于4月龄；能稳坐、头控好、挺舌反射消失再上第一口",
+     "第一口选强化铁米粉、猪肉泥或肝泥，补铁优先于补热量",
+     "一次只加一种新食物，连吃3—5天看有没有呕吐、腹泻、皮疹，没问题再换下一种",
+     "一天量：谷类20g起、蔬菜25g、水果20g、肉禽鱼10—25g，奶仍是主力",
+     "先吃辅食再喂奶，饿的时候更容易接受；吃1—2小勺就收，不追不逼"
+   ],
+   plan:[["07:00","母乳或配方奶 180—200ml"],["10:00","强化铁米粉1—2小勺"],["13:00","奶"],["16:00","奶"],["18:00","单一菜泥1—2小勺（可选）"],["20:30","奶，夜间按需"]],
+   avoid:"不加盐、糖、蜂蜜；不用米汤、果汁代替辅食；不把米粉灌进奶瓶"},
+
+  {m:7, s:"s1", title:"把铁补上，把勺子认下来", milk:"700—800ml", meals:"1—2餐", texture:"稠糊，能挂在勺上",
+   points:[
+     "第一种辅食选强化铁米粉、猪肉泥或肝泥，先把铁补上",
+     "蛋黄从1/4个起，两周内加到半个到1个",
+     "一天量：谷类20—30g、蔬菜25—50g、水果20—50g、肉禽鱼25g",
+     "一勺一勺喂，坐餐椅、戴围兜，20分钟结束"
+   ],
+   plan:[["07:00","母乳或配方奶 200ml"],["10:00","强化铁米粉2—3勺 + 南瓜泥"],["12:30","奶"],["15:30","奶"],["17:30","猪肉泥 + 胡萝卜泥"],["20:00","奶，夜间按需"]],
+   avoid:"不加盐、糖、酱油、蜂蜜；不用奶瓶喂米粉，不用果汁调味"},
+
+  {m:8, s:"s1", title:"从泥到末，手指食物上场", milk:"700—800ml", meals:"2餐", texture:"厚泥、细末",
+   points:[
+     "辅食稳定2餐，质地从细泥过渡到带细颗粒的厚泥、细末",
+     "加软烂手指食物：蒸胡萝卜条、南瓜条、西兰花小朵、无盐磨牙饼干",
+     "一天量：谷类30—50g、蔬果各30—50g、蛋黄1个或鸡蛋25g、肉禽鱼25—30g",
+     "让孩子自己抓着吃，弄脏是正常成本"
+   ],
+   plan:[["07:00","奶"],["09:00","蛋黄 + 米粉 + 西兰花泥"],["11:30","奶，加蒸胡萝卜条自己抓"],["14:30","奶"],["17:00","鳕鱼南瓜粥"],["20:00","奶"]],
+   avoid:"整颗葡萄、整粒坚果、果冻、爆米花；蛋黄过敏时额外加30g肉补铁并问医生"},
+
+  {m:9, s:"s2", title:"小颗粒和第一口软饭", milk:"600—700ml", meals:"2—3餐", texture:"小颗粒，牙龈能碾开",
+   points:[
+     "鸡蛋从蛋黄过渡到全蛋，蛋白先少量试",
+     "食物出现米粒大小颗粒，练咀嚼和舌头运送",
+     "一天量：谷类40—50g、蔬果各50g、鸡蛋25—50g、肉禽鱼30—50g、油5g",
+     "软饭、烂面、小馄饨都可以上场；学饮杯一天喝几口就够"
+   ],
+   plan:[["07:00","奶"],["08:30","烂面条 + 蛋黄 + 碎青菜"],["11:00","奶"],["12:30","软饭 + 肉末豆腐 + 碎油菜"],["15:00","香蕉块"],["17:30","小米粥 + 鸡肉末 + 西葫芦"],["20:00","奶"]],
+   avoid:"别把辅食打成完全顺滑的泥；一次喂饭不超过20分钟，不吃就收"},
+
+  {m:10, s:"s2", title:"抓握为主，一天加一次点心", milk:"600—700ml", meals:"2—3餐+1点心", texture:"软烂碎末、可抓握",
+   points:[
+     "手指食物占到一半：小肉丸、软饭团、熟意面、去刺鱼块、豆腐块",
+     "一天量：谷类50g、蔬果各50—75g、鸡蛋1个、肉禽鱼40—50g、油5g",
+     "食物种类接近家庭食材，但仍单独制作、不加盐",
+     "吃在餐椅上，吃完再下地"
+   ],
+   plan:[["07:00","奶"],["08:30","蔬菜鸡蛋软饼 + 奶"],["11:00","水果"],["12:30","软饭 + 番茄牛肉末 + 西兰花"],["15:30","奶 + 小点心"],["18:00","山药鸡肉粥"],["20:30","奶"]],
+   avoid:"不追着喂、不边玩边喂；不因为弄脏就收回他的勺子"},
+
+  {m:11, s:"s3", title:"三餐成形，自己拿勺", milk:"500—600ml", meals:"3餐+1点心", texture:"软饭、小块状",
+   points:[
+     "辅食正式过渡到3餐，奶退到500—600ml",
+     "给孩子一把自己的勺子，手勺并用都允许",
+     "一天量：谷类50—75g、蔬果各50—75g、鸡蛋1个、肉禽鱼50g、油5—10g",
+     "菜切0.5—1cm，肉做成小丸子或肉末饼"
+   ],
+   plan:[["07:00","奶"],["08:30","小米粥 + 鸡蛋羹 + 香蕉"],["12:00","软饭 + 清蒸鱼 + 碎菠菜"],["15:30","无糖酸奶或水果 + 奶"],["18:00","烂面 + 猪肉末 + 冬瓜"],["20:30","奶"]],
+   avoid:"不用「再吃一口」式诱导，不靠动画片下饭；不给含糖饮料和果汁"},
+
+  {m:12, s:"s3", title:"开荤开奶，向家庭餐桌靠", milk:"400—500ml", meals:"3餐+1点心", texture:"软饭、小块状",
+   points:[
+     "满1岁可尝试淡口味家庭饭菜：切碎、少油少盐，盐每日不超过1.5g",
+     "可引入鲜牛奶、无糖酸奶、奶酪，作为辅食的一部分，不替代母乳或配方奶",
+     "一天量：谷类50—100g、蔬果各50—100g、鸡蛋1个、肉禽鱼50—75g、油5—10g",
+     "鲜奶一次不超过150ml，不当作水喝"
+   ],
+   plan:[["07:30","奶 + 鸡蛋软饼"],["10:00","水果"],["12:00","软饭 + 肉末茄子 + 青菜"],["15:00","奶 + 小点心"],["18:00","面条 + 虾仁 + 西兰花"],["20:30","奶"]],
+   avoid:"蜂蜜仍尽量推迟；不直接喂成人饭菜，咸和油都超标"},
+
+  {m:13, s:"s4", title:"戒奶瓶，三餐两点定下来", milk:"400—500ml", meals:"3餐2点", texture:"家庭食物切小块",
+   points:[
+     "奶瓶换杯子或吸管杯，最晚1岁半彻底戒掉",
+     "固定三餐两点的时间，和大人同桌吃",
+     "一天量：谷类50—100g、蔬果各50—150g、鸡蛋1个、肉禽鱼50—75g、油5—10g",
+     "加餐以奶、水果、少量面点为主，不影响正餐"
+   ],
+   plan:[["07:30","粥或软饭 + 鸡蛋 + 菜"],["10:00","奶150ml + 水果"],["12:00","米饭 + 肉 + 菜"],["15:30","酸奶或水果"],["18:00","面食 + 鱼 + 菜"],["20:30","奶150ml"]],
+   avoid:"不躺着用奶瓶喝奶；不睡前进甜食；不强迫吃完碗里的量"},
+
+  {m:14, s:"s4", title:"咀嚼升级，肉和菜要够量", milk:"400—500ml", meals:"3餐2点", texture:"接近成人，只切碎",
+   points:[
+     "每天1个鸡蛋、50—75g肉禽鱼；红肉一周3—4次，动物肝脏一周1次约25g",
+     "吃得少多半是生长速度放缓带来的，看一周总量不看一顿",
+     "奶量控制在400—500ml，别用奶垫肚子",
+     "坚果磨粉或做酱，葡萄、圣女果切四瓣"
+   ],
+   plan:[["07:30","鸡蛋 + 牛奶 + 全麦面包片"],["10:00","水果"],["12:00","软饭 + 番茄牛肉 + 青菜"],["15:30","奶酪或酸奶"],["18:00","小馄饨 + 紫菜蛋花汤"],["20:30","奶"]],
+   avoid:"不用汤泡饭代替菜；不给整粒坚果和整颗葡萄"},
+
+  {m:15, s:"s4", title:"自己能吃半碗，允许洒", milk:"400—500ml", meals:"3餐2点", texture:"家庭食物切小块",
+   points:[
+     "大人负责「吃什么、几点吃」，孩子负责「吃多少」",
+     "每餐控制在30分钟内，到点收走",
+     "一天量：谷类75—100g、蔬果各100g、鸡蛋1个、肉禽鱼50—75g、油10g",
+     "允许洒、允许慢，不抢勺子"
+   ],
+   plan:[["07:30","小米南瓜粥 + 鸡蛋 + 奶"],["10:00","苹果片"],["12:00","米饭 + 清蒸鱼 + 炒时蔬"],["15:30","酸奶 + 小饼干"],["18:00","蔬菜肉末面"],["20:30","奶"]],
+   avoid:"不把零食当奖励，不用甜食换吃饭；不单独开小灶只做他爱吃的"},
+
+  {m:16, s:"s5", title:"和大人同桌，吃一样的菜", milk:"400—500ml", meals:"3餐2点", texture:"家庭食物，略切碎",
+   points:[
+     "全家一起吃，孩子的菜从大人菜里分出来切碎，家里的菜跟着减盐减油",
+     "一种新食物可能要试10次以上，不逼、不换、下顿再上",
+     "挑食期不单独做替代餐，避免越挑越窄",
+     "饭桌上不批评，气氛比饭量重要"
+   ],
+   plan:[["07:30","馒头片 + 鸡蛋 + 豆浆或奶"],["10:00","水果"],["12:00","米饭 + 排骨 + 青菜"],["15:30","奶 + 蒸红薯"],["18:00","软饭 + 虾仁豆腐 + 西兰花"],["20:30","奶"]],
+   avoid:"别在饭桌上批评、追喂；一顿没吃就补零食会搅乱节奏"},
+
+  {m:17, s:"s5", title:"奶量收敛，正餐为主", milk:"400—500ml", meals:"3餐2点", texture:"家庭食物，略切碎",
+   points:[
+     "奶控制在400—500ml，喝太多会挤掉正餐里的铁和蛋白",
+     "蔬菜水果各100—150g，一天合计接近300g",
+     "可吃稍硬的食物练咀嚼：切开的玉米粒、苹果条、瘦肉丝",
+     "全程有大人看着吃，坐稳吃"
+   ],
+   plan:[["07:30","蔬菜鸡蛋饼 + 奶"],["10:00","香蕉"],["12:00","米饭 + 鸡肉 + 双色蔬菜"],["15:30","酸奶 + 全麦饼干"],["18:00","疙瘩汤 + 鱼肉丸"],["20:30","奶"]],
+   avoid:"不喝果汁、乳饮料、含糖酸奶；不饭前喝奶垫肚子"},
+
+  {m:18, s:"s5", title:"三餐规律，习惯比饭量重要", milk:"400—500ml", meals:"3餐2点", texture:"家庭食物，略切碎",
+   points:[
+     "三餐两点时间固定，正餐30分钟内结束",
+     "能自己用勺子吃大半碗，洒出来很正常",
+     "一天量：谷类75—100g、蔬果各100—150g、鸡蛋1个、肉禽鱼50—75g、油5—10g、盐不超过1.5g",
+     "每天户外活动不少于2小时，帮助食欲和生长"
+   ],
+   plan:[["07:30","燕麦粥 + 鸡蛋 + 奶"],["10:00","水果"],["12:00","米饭 + 牛肉 + 时蔬"],["15:30","奶 + 小点心"],["18:00","面条 + 番茄鸡蛋 + 青菜"],["20:30","奶"]],
+   avoid:"不边看屏幕边吃；不把大人的重口味强加给孩子；不因体重偏轻强行加餐"},
+  {m:19, s:"s6", title:"接近两岁，向家庭餐彻底过渡", milk:"350—500ml", meals:"3餐2点", texture:"家庭食物，切小块",
+   points:[
+     "孩子的菜从全家菜里先盛出来，再给大人的菜加盐",
+     "一天量：谷类75—100g、蔬菜100—150g、水果100—150g、鸡蛋1个、肉禽鱼50—75g",
+     "奶量降到350—500ml，早晚各一次就够",
+     "学着用勺子、杯子自己吃，允许洒，别抢过来代喂"
+   ],
+   plan:[["07:30","小米粥 + 鸡蛋 + 奶"],["10:00","水果"],["12:00","米饭 + 番茄牛肉 + 青菜"],["15:30","酸奶 + 蒸南瓜"],["18:00","面条 + 鱼丸 + 西兰花"],["20:30","奶"]],
+   avoid:"不给整粒坚果、果冻、带刺鱼；不喝含糖饮料和乳饮料"},
+
+  {m:20, s:"s6", title:"咀嚼和语言一起练", milk:"350—500ml", meals:"3餐2点", texture:"小块、可咀嚼",
+   points:[
+     "食物切成1—2cm小块，练咀嚼也练舌头灵活度，跟说话发育相关",
+     "每天一个鸡蛋、50—75g肉禽鱼，铁和蛋白不能少",
+     "蔬菜100—150g，深色蔬菜占一半",
+     "渴了喝白开水，一天分几次给"
+   ],
+   plan:[["07:30","全麦面包 + 鸡蛋 + 奶"],["10:00","苹果条"],["12:00","米饭 + 清蒸鱼 + 炒时蔬"],["15:30","奶 + 小饼干"],["18:00","软饭 + 肉末茄子 + 青菜"],["20:30","奶"]],
+   avoid:"不用汤泡饭代替菜；不把食物剪得太碎，错过咀嚼练习期"},
+
+  {m:21, s:"s6", title:"自己吃为主，大人收尾", milk:"350—500ml", meals:"3餐2点", texture:"家庭食物，切小块",
+   points:[
+     "一餐里七成让他自己吃，剩下三成大人补喂收尾",
+     "固定餐椅、固定时间，20—30分钟结束，不吃就收走",
+     "一天油10—15g，用植物油炒菜，别全水煮",
+     "盐全天不超过1.5g，尽量不加"
+   ],
+   plan:[["07:30","蔬菜鸡蛋饼 + 奶"],["10:00","香蕉 + 少量坚果酱"],["12:00","米饭 + 鸡翅（去骨）+ 胡萝卜"],["15:30","酸奶 + 蒸红薯"],["18:00","疙瘩汤 + 青菜 + 蛋"],["20:30","奶"]],
+   avoid:"不追喂、不开电视喂；不拿零食当奖励或安抚"},
+
+  {m:22, s:"s6", title:"口味定型期，少盐少糖", milk:"350—500ml", meals:"3餐2点", texture:"家庭食物，切小块",
+   points:[
+     "这个阶段养成的口味会带到学龄期，家里做菜一起减盐减糖",
+     "一天蔬菜100—150g、水果100—150g，不用果汁替代",
+     "红肉每周3—4次，肝每周1次，预防缺铁",
+     "可以参与摆碗筷，参与感能提升食欲"
+   ],
+   plan:[["07:30","燕麦粥 + 鸡蛋 + 水果"],["10:00","奶 + 小点心"],["12:00","米饭 + 排骨 + 双色蔬菜"],["15:30","蒸梨 + 酸奶"],["18:00","面条 + 番茄鸡蛋 + 青菜"],["20:30","奶"]],
+   avoid:"不给腌制品、火腿肠、蜜饯；不用大人的菜汤拌饭"},
+
+  {m:23, s:"s6", title:"三餐两点，节奏固定", milk:"350—500ml", meals:"3餐2点", texture:"家庭食物，切小块",
+   points:[
+     "三餐两点的时间基本固定，两餐间隔3—4小时",
+     "正餐吃七分饱就够，点心只补位不抢戏",
+     "每天户外2小时，跑跳多的孩子饭量自然上来",
+     "奶量保持350—500ml，别用奶顶替正餐"
+   ],
+   plan:[["07:30","馒头 + 鸡蛋 + 豆浆或奶"],["10:00","水果"],["12:00","米饭 + 虾仁豆腐 + 西葫芦"],["15:30","奶 + 蒸玉米粒（切开）"],["18:00","软饭 + 牛肉 + 时蔬"],["20:30","奶"]],
+   avoid:"不边玩边吃；点心不安排在正餐前1小时内"},
+
+  {m:24, s:"s6", title:"两岁：正式进入家庭餐桌", milk:"350—500ml", meals:"3餐2点", texture:"家庭食物，略切碎即可",
+   points:[
+     "满2岁后按学龄前儿童膳食安排：3餐2点、奶350—500ml",
+     "谷类75—125g、蔬菜100—300g、水果100—250g、蛋50g、肉禽鱼50—75g",
+     "油10—20g、盐每天少于2g，全家一起执行",
+     "从此不再单独做辅食，跟着家里的饭走，注意切成合适大小"
+   ],
+   plan:[["07:30","燕麦粥 + 鸡蛋 + 奶"],["10:00","水果"],["12:00","米饭 + 清蒸鱼 + 炒时蔬"],["15:30","酸奶 + 全麦饼干"],["18:00","米饭 + 鸡肉 + 双色蔬菜"],["20:30","奶"]],
+   avoid:"不把辅食期的高汤、米糊当主食；避免整粒坚果、果冻等呛咳风险食物"}
+];
+
+
+const QUANT = {
+  s0:{milk:"700—800ml", grain:"20—30g", veg:"25—50g", fruit:"20—50g", egg:"1/4个起试", meat:"10—25g", oil:"不加", salt:"不加"},
+  s1:{milk:"700—800ml", grain:"20—50g", veg:"25—50g", fruit:"20—50g", egg:"蛋黄半个—1个", meat:"25g", oil:"0—5g", salt:"不加"},
+  s2:{milk:"600—700ml", grain:"40—50g", veg:"50g", fruit:"50g", egg:"25—50g", meat:"30—50g", oil:"5g", salt:"不加"},
+  s3:{milk:"500—600ml", grain:"50—75g", veg:"50—100g", fruit:"50—100g", egg:"50g", meat:"50—75g", oil:"5—10g", salt:"0—1.5g"},
+  s4:{milk:"400—500ml", grain:"50—100g", veg:"50—150g", fruit:"50—150g", egg:"50g", meat:"50—75g", oil:"5—10g", salt:"≤1.5g"},
+  s5:{milk:"400—500ml", grain:"75—100g", veg:"100—150g", fruit:"100—150g", egg:"50g", meat:"50—75g", oil:"10—15g", salt:"≤1.5g"},
+  s6:{milk:"350—500ml", grain:"75—100g", veg:"100—150g", fruit:"100—150g", egg:"50g", meat:"50—75g", oil:"10—15g", salt:"≤1.5g"}
+};
+
+const POOLS = {
+  s0:{
+    m1:["强化铁米粉（温水冲成稀糊）","猪肉泥（里脊打细）","南瓜泥","蛋黄糊（1/4个）","西兰花泥","牛油果泥"],
+    m2:["苹果泥","胡萝卜泥","鸡肝泥（一小勺）","土豆泥","香蕉泥","西葫芦泥"]
+  },
+  s1:{
+    m1:["强化铁米粉 + 南瓜泥","猪肉泥 + 胡萝卜泥","蛋黄糊（半个）+ 西兰花泥","鳕鱼泥 + 土豆泥","肝泥15g + 小米糊","牛肉泥 + 山药泥"],
+    m2:["鸡肉泥 + 青菜泥","嫩豆腐泥 + 南瓜泥","三文鱼泥 + 白萝卜泥","蛋黄（半个）+ 菠菜泥","猪肉末 + 冬瓜泥","南瓜小米糊 + 蛋黄"]
+  },
+  s2:{
+    A:["烂面条 + 蛋黄 + 碎青菜","小米粥 + 鸡蛋羹 + 西葫芦","蔬菜鸡蛋软饼 + 奶","山药鸡肉粥 + 蛋黄","南瓜小米粥 + 豆腐碎","番茄鸡蛋烂面"],
+    B:["软饭 + 肉末豆腐 + 碎油菜","番茄牛肉软饭 + 西兰花","软饭 + 清蒸鳕鱼 + 菠菜","软饭 + 鸡肉末 + 胡萝卜","猪肝末粥 + 青菜碎","软饭 + 虾仁蒸蛋 + 西葫芦"],
+    C:["小米粥 + 鸡肉末 + 西葫芦","烂面 + 猪肉末 + 冬瓜","山药泥 + 蛋黄 + 青菜","南瓜粥 + 三文鱼末","软饭 + 牛肉末 + 土豆","豆腐羹 + 碎青菜 + 软饭"],
+    S:["香蕉块","苹果泥","蓝莓压碎","蒸梨块","牛油果泥","无糖酸奶50g"]
+  },
+  s3:{
+    A:["小米粥 + 鸡蛋羹 + 香蕉","蔬菜鸡蛋软饼 + 奶","烂面 + 猪肉末 + 青菜","南瓜软饭 + 蛋黄 + 西葫芦","山药鸡肉粥","小馒头片 + 蛋黄 + 豆腐脑（无卤）"],
+    B:["软饭 + 清蒸鱼 + 碎菠菜","软饭 + 肉末茄子 + 青菜","软饭 + 番茄牛肉 + 西兰花","小馄饨 + 紫菜蛋花","软饭 + 虾仁豆腐 + 胡萝卜","软饭 + 鸡肉丸 + 冬瓜"],
+    C:["烂面 + 猪肉末 + 冬瓜","小米粥 + 鱼末 + 青菜","软饭 + 牛肉末 + 土豆","山药排骨粥","蔬菜疙瘩汤 + 蛋黄","软饭 + 猪肝末 + 南瓜"],
+    S:["无糖酸奶80g","香蕉块","蒸苹果片","蓝莓 + 小饼干","牛油果香蕉泥","蒸红薯块"]
+  },
+  s4:{
+    A:["鸡蛋 + 牛奶150ml + 全麦面包片","小米南瓜粥 + 鸡蛋 + 奶","蔬菜鸡蛋饼 + 奶","馒头片 + 鸡蛋 + 豆浆","燕麦粥 + 鸡蛋 + 香蕉","小馄饨 + 蛋黄"],
+    B:["米饭 + 番茄牛肉 + 青菜","米饭 + 清蒸鱼 + 炒时蔬","米饭 + 排骨 + 青菜","米饭 + 鸡肉 + 双色蔬菜","软饭 + 虾仁豆腐 + 西兰花","面条 + 番茄鸡蛋 + 青菜"],
+    C:["小馄饨 + 紫菜蛋花汤","软饭 + 虾仁豆腐 + 西兰花","蔬菜肉末面","疙瘩汤 + 鱼肉丸","米饭 + 蒸蛋 + 时蔬","山药排骨粥 + 青菜"],
+    S1:["奶150ml + 水果","酸奶 + 小饼干","蒸红薯 + 奶","苹果片","奶酪 + 水果","蒸南瓜块"],
+    S2:["酸奶或水果","全麦饼干 + 奶","蒸梨块","香蕉 + 少量坚果酱","小馒头 + 奶酪","蓝莓"]
+  },
+  s5:{
+    A:["燕麦粥 + 鸡蛋 + 奶","馒头片 + 鸡蛋 + 豆浆","蔬菜鸡蛋饼 + 奶","小米南瓜粥 + 鸡蛋 + 水果","全麦面包 + 奶酪 + 奶","小馄饨 + 青菜"],
+    B:["米饭 + 牛肉 + 时蔬","米饭 + 排骨 + 青菜","米饭 + 清蒸鱼 + 西兰花","米饭 + 鸡翅（去骨）+ 胡萝卜","面条 + 番茄鸡蛋 + 青菜","米饭 + 虾仁豆腐 + 西葫芦"],
+    C:["面条 + 番茄鸡蛋 + 青菜","软饭 + 鱼肉丸 + 冬瓜","疙瘩汤 + 青菜 + 蛋","山药排骨粥 + 时蔬","米饭 + 肉末茄子 + 青菜","小馄饨 + 紫菜蛋花"],
+    S1:["水果","奶150ml + 小点心","蒸红薯","酸奶","苹果条 + 奶酪","蒸玉米粒（切开）"],
+    S2:["酸奶 + 全麦饼干","水果","奶150ml","蒸南瓜 + 小馒头","香蕉 + 坚果酱","奶酪 + 水果"]
+  },
+  s6:{
+    A:["小米粥 + 鸡蛋 + 奶","全麦面包 + 鸡蛋 + 水果","蔬菜鸡蛋饼 + 豆浆","燕麦粥 + 鸡蛋 + 奶","馒头片 + 鸡蛋 + 青菜","小馄饨 + 青菜 + 蛋"],
+    B:["米饭 + 番茄牛肉 + 青菜","米饭 + 清蒸鱼 + 炒时蔬","米饭 + 排骨 + 双色蔬菜","米饭 + 鸡翅（去骨）+ 胡萝卜","面条 + 番茄鸡蛋 + 青菜","米饭 + 虾仁豆腐 + 西葫芦"],
+    C:["面条 + 鱼丸 + 西兰花","软饭 + 肉末茄子 + 青菜","疙瘩汤 + 青菜 + 蛋","米饭 + 牛肉 + 时蔬","小馄饨 + 紫菜蛋花","山药排骨粥 + 时蔬"],
+    S1:["水果","奶150ml + 小点心","蒸红薯","酸奶","苹果条 + 奶酪","蒸玉米粒（切开）"],
+    S2:["酸奶 + 全麦饼干","水果","奶150ml","蒸南瓜 + 小馒头","香蕉 + 少量坚果酱","奶酪 + 水果"]
+  }
+};
+
+/* ==================== 工具函数 ==================== */
+const pad = n => String(n).padStart(2,"0");
+const fmtDate = d => `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+const fmtISO = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseISO = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const WEEK_CN = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+const DAY_MS = 86400000;
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const pick = (arr, i) => arr[((i % arr.length) + arr.length) % arr.length];
+const dayIndex = d => Math.floor(startOfDay(d).getTime() / DAY_MS);
+
+function ymdDiff(from, to){
+  let y = to.getFullYear() - from.getFullYear();
+  let m = to.getMonth() - from.getMonth();
+  let d = to.getDate() - from.getDate();
+  if(d < 0){
+    m -= 1;
+    d += new Date(to.getFullYear(), to.getMonth(), 0).getDate();
+  }
+  if(m < 0){ y -= 1; m += 12; }
+  return {y, m, d, totalMonths: y*12 + m};
+}
+function stageById(id){ return STAGES.find(s => s.id === id); }
+function monthCard(m){ return MONTHS.find(x => x.m === m) || MONTHS[MONTHS.length-1]; }
+function stageForMonth(m){
+  if(m <= 6) return "s0";
+  if(m <= 8) return "s1";
+  if(m <= 10) return "s2";
+  if(m <= 12) return "s3";
+  if(m <= 15) return "s4";
+  if(m <= 18) return "s5";
+  return "s6";
+}
+
+/* ==================== 宝宝资料 ==================== */
+const STORE_KEY = "fushi_calendar_profile_v1";
+const DEFAULT_PROFILE = {
+  nick:"", birth:"", gender:"girl", preterm:false, weeks:"",
+  feedMode:"home",
+  siteName:"辅食日历", logoType:"preset", logoValue:"bowl", logoImage:"", logoChar:"辅"
+};
+
+/* 喂养方式：决定白天哪几顿吃母乳、哪几顿吃辅食 */
+const FEED_MODES = {
+  home:{name:"全天在家", tip:"妈妈白天都在，奶随时按需亲喂，两顿辅食照常加。这个模式最省心，奶量按需给。"},
+  work:{name:"白天上班", tip:"白天亲喂不了：早上的奶和睡前奶亲喂，白天那一顿奶换成背奶/配方奶瓶喂，另一顿奶直接改成辅食顶饱。"},
+  noon:{name:"中午回家一次", tip:"中午回家这一趟亲喂一顿，其余白天时段由看护人瓶喂母乳或配方奶，早晚在家亲喂。"},
+  bf:{name:"全母乳为主", tip:"奶为主、辅食只是尝味：每天只留 1—2 小份辅食，1—2 勺就够，不追求吃完，慢慢过渡。"}
+};
+
+function loadProfile(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return {...DEFAULT_PROFILE};
+    return {...DEFAULT_PROFILE, ...JSON.parse(raw)};
+  }catch(e){ return {...DEFAULT_PROFILE}; }
+}
+function saveProfile(p){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(p)); return true; }
+  catch(e){ return false; }
+}
+let profile = loadProfile();
+
+/* 内置图标 */
+const SVG_ATTR = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+const LOGO_PRESETS = {
+  bowl: `<svg ${SVG_ATTR}><path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0Z"/><path d="M8.4 8.2c0-1.1.9-1.5.9-2.4"/><path d="M12 7.6c0-1.1.9-1.5.9-2.4"/><path d="M15.6 8.2c0-1.1.9-1.5.9-2.4"/></svg>`,
+  spoon: `<svg ${SVG_ATTR}><path d="M12 3.2a3.6 3.6 0 0 1 3.6 3.6c0 1.9-1.6 3.6-3.6 3.6S8.4 8.7 8.4 6.8A3.6 3.6 0 0 1 12 3.2Z"/><path d="M12 10.4V21"/></svg>`,
+  apple: `<svg ${SVG_ATTR}><path d="M12 8.4C9.4 6.3 5.4 7.7 5.4 11.6c0 4.2 3.3 8 6.6 8s6.6-3.8 6.6-8c0-3.9-4-5.3-6.6-3.2Z"/><path d="M12 8.4c0-2 1-3.4 3.2-3.8"/></svg>`,
+  carrot: `<svg ${SVG_ATTR}><path d="M5 19.2l1-4 8.4-8.4a2.8 2.8 0 0 1 4 4L10 19.2l-5 1Z"/><path d="M15.4 4.6c.8 1 1 2.4 2 3.4"/><path d="M8.6 12.3h3"/><path d="M7 15.4h3"/></svg>`
+};
+const LOGO_ORDER = ["bowl","spoon","apple","carrot","badge"];
+const escHtml = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const badgeChar = p => escHtml((p.logoChar || "辅").trim().slice(0,2) || "辅");
+
+function logoMarkup(p){
+  if(p.logoType === "image" && p.logoImage) return `<img src="${p.logoImage}" alt="站点图标">`;
+  if(p.logoType === "badge") return `<span class="badge">${badgeChar(p)}</span>`;
+  return LOGO_PRESETS[p.logoValue] || LOGO_PRESETS.bowl;
+}
+function applyBrand(){
+  const name = (profile.siteName || "辅食日历").trim() || "辅食日历";
+  const html = logoMarkup(profile);
+  const header = document.getElementById("brandLogo");
+  const big = document.getElementById("homeLogo");
+  if(header) header.innerHTML = html;
+  if(big) big.innerHTML = html;
+  [header, big].forEach(el => { if(el) el.classList.toggle("has-badge", profile.logoType === "badge"); });
+  document.getElementById("brandName").textContent = name;
+  const kicker = document.getElementById("homeKicker");
+  if(kicker) kicker.textContent = `${name} · 满 6 月龄到 2 岁`;
+  document.title = `${name} · 每日食谱与逐月安排`;
+  const fb = document.getElementById("footBrand");
+  if(fb) fb.textContent = name;
+}
+
+const TODAY = startOfDay(new Date());
+
+/* 由资料算月龄与阶段 */
+function calcAges(p, target){
+  if(!p.birth) return null;
+  const birth = parseISO(p.birth);
+  const actual = ymdDiff(birth, target);
+  let dueDate = null;
+  if(p.preterm && p.weeks){
+    const w = Number(p.weeks);
+    if(w >= 24 && w < 40){
+      dueDate = new Date(birth.getFullYear(), birth.getMonth(), birth.getDate() + Math.round((40 - w) * 7));
+    }
+  }
+  const corr = dueDate ? ymdDiff(dueDate, target) : null;
+  return {birth, actual, corr, dueDate, base: corr || actual};
+}
+
+/* ==================== 视图切换 ==================== */
+const VIEWS = {
+  home: document.getElementById("view-home"),
+  shike: document.getElementById("view-shike"),
+  recipes: document.getElementById("view-recipes"),
+  care: document.getElementById("view-care"),
+  settings: document.getElementById("view-settings")
+};
+const TABS = {
+  home: document.getElementById("tab-home"),
+  shike: document.getElementById("tab-shike"),
+  recipes: document.getElementById("tab-recipes"),
+  care: document.getElementById("tab-care"),
+  settings: document.getElementById("tab-settings")
+};
+/* 食谱页内部的四段 */
+const SUBS = {
+  today: document.getElementById("sub-today"),
+  week: document.getElementById("sub-week"),
+  calendar: document.getElementById("sub-calendar"),
+  months: document.getElementById("sub-months")
+};
+const SEGS = {};
+document.querySelectorAll(".subseg [data-sub]").forEach(b => SEGS[b.dataset.sub] = b);
+let curSub = "today";
+
+function renderSub(sub){
+  if(sub === "today") renderToday(parseISO(dayInput.value || fmtISO(TODAY)));
+  if(sub === "week") renderWeek(parseISO(dayInput.value || fmtISO(TODAY)));
+  if(sub === "calendar") renderThisMonth();
+  if(sub === "months"){ renderCards(currentFilter); highlightCurrentCard(); }
+}
+function showSub(sub){
+  if(!SUBS[sub]) sub = "today";
+  Object.keys(SUBS).forEach(k => {
+    SUBS[k].hidden = (k !== sub);
+    SEGS[k].setAttribute("aria-selected", k === sub);
+  });
+  curSub = sub;
+  renderSub(sub);
+  window.scrollTo(0, 0);
+  if(typeof syncTopH === "function") requestAnimationFrame(syncTopH);
+}
+Object.keys(SEGS).forEach(k => SEGS[k].addEventListener("click", () => {
+  history.replaceState(null, "", "#shike/" + k);
+  showSub(k);
+}));
+
+function showView(name, sub){
+  /* 兼容旧链接与"今日/本周/本月/逐月"跳转 */
+  if(SUBS[name]){ sub = name; name = "shike"; }
+  if(!VIEWS[name]) name = "home";
+  Object.keys(VIEWS).forEach(k => {
+    VIEWS[k].hidden = (k !== name);
+    TABS[k].setAttribute("aria-selected", k === name);
+  });
+  history.replaceState(null, "", name === "shike" && sub ? "#shike/" + sub : "#" + name);
+  if(name === "settings") fillSettingsForm();
+  if(name === "home") updateFirstRun();
+  if(name === "shike"){
+    showSub(sub || curSub || "today");
+  } else {
+    window.scrollTo(0, 0);
+  }
+  if(name === "recipes") renderRecipes(recFilter);
+  if(name === "care") renderCare();
+}
+Object.keys(TABS).forEach(k => TABS[k].addEventListener("click", () => showView(k)));
+
+document.querySelectorAll("[data-goto]").forEach(b => {
+  b.addEventListener("click", () => showView(b.dataset.goto));
+});
+
+/* ==================== 今日页 ==================== */
+const dayInput = document.getElementById("dayInput");
+const ageText = document.getElementById("ageText");
+const dayDateEl = document.getElementById("dayDate");
+const dayMetaEl = document.getElementById("dayMeta");
+const dayCardEl = document.getElementById("dayCard");
+const stageTitle = document.getElementById("stageTitle");
+const stageNote = document.getElementById("stageNote");
+const stagePanel = document.getElementById("stagePanel");
+const qgrid = document.getElementById("qgrid");
+const todayTitle = document.getElementById("todayTitle");
+const todayLede = document.getElementById("todayLede");
+
+dayInput.value = fmtISO(TODAY);
+
+/* 按喂养方式改写每天的安排 */
+function applyFeedMode(rows, mode, stageId){
+  const hourOf = t => Number(String(t).split(":")[0]);
+  const isMilk = r => r.k.indexOf("奶") >= 0;
+
+  if(mode === "work"){
+    let dayMilk = 0;
+    const out = rows.map(r => {
+      if(r.sleep) return r;
+      const h = hourOf(r.t);
+      const atWork = h >= 8 && h < 18;
+      if(!isMilk(r)){
+        if(!atWork) return {...r, note:"妈妈在家，可以一起吃"};
+        if(r.d.indexOf("奶") >= 0){
+          return {...r, note:"这顿里的奶由看护人瓶喂（背奶或配方奶），其余照常"};
+        }
+        return {...r, note:"看护人喂，妈妈不在也能安排"};
+      }
+      if(atWork){
+        dayMilk++;
+        if(dayMilk === 2 && stageId !== "s0"){
+          return {t:r.t, k:"辅食顶饱", d:"白天的奶改成一整顿辅食：粥或软饭 + 肉末 + 菜，吃饱为止",
+                  note:"妈妈白天不在，这顿辅食要顶住饿"};
+        }
+        return {...r, k:"瓶喂奶", d:"背奶或配方奶 150—200ml", note:"温热到 40℃，用杯子或勺喂，别让宝宝躺着喝"};
+      }
+      return {...r, d:"母乳亲喂（早晚在家）", note:"妈妈在家，按需喂"};
+    });
+    /* 加了"辅食顶饱"之后，紧挨着的辅食顿合并掉，别让宝宝两小时内吃两顿 */
+    const k = out.findIndex(r => r.k === "辅食顶饱");
+    if(k >= 0){
+      const t0 = hourOf(out[k].t);
+      return out.filter((r, i) => i <= k || !(!isMilk(r) && hourOf(r.t) - t0 < 2));
+    }
+    return out;
+  }
+
+  if(mode === "noon"){
+    return rows.map(r => {
+      if(r.sleep) return r;
+      const h = hourOf(r.t);
+      if(!isMilk(r)) return r;
+      if(h >= 11 && h <= 14) return {...r, d:"母乳亲喂（妈妈中午回家这一趟）", note:"一顿喂足，两侧都吃到"};
+      if(h >= 8 && h < 18) return {...r, d:"瓶喂母乳或配方奶 150—200ml", note:"看护人温热后喂"};
+      return {...r, d:"母乳亲喂", note:"早晚在家，按需喂"};
+    });
+  }
+
+  if(mode === "bf"){
+    let solid = 0;
+    const out = [];
+    rows.forEach(r => {
+      if(isMilk(r)){
+        out.push({t:r.t, k:"母乳", d:"母乳亲喂，按需（不限次数）", note:"全母乳为主"});
+        return;
+      }
+      solid++;
+      if(solid <= (stageId === "s0" ? 1 : 2)){
+        out.push({...r, note:"少量尝味，1—2 勺就够，不追求吃完"});
+      }
+    });
+    return out;
+  }
+
+  /* home：全天在家 */
+  return rows.map(r => isMilk(r) ? {...r, d: r.d.indexOf("母乳") >= 0 ? "母乳亲喂（或配方奶）" : r.d, note:"妈妈在家，按需亲喂"} : r);
+}
+
+function buildDay(stageId, target){
+  return applyFeedMode(buildDayBase(stageId, target), profile.feedMode || "home", stageId);
+}
+
+function buildDayBase(stageId, target){
+  const P = POOLS[stageId];
+  const i = dayIndex(target);
+  if(stageId === "s0"){
+    return [
+      {t:"07:00", k:"奶", d:"母乳或配方奶 180—200ml"},
+      {t:"08:30", k:"小睡", sleep:true, d:"上午觉，睡 40—60 分钟", note:"清醒 2 小时左右就该困了，别等他闹"},
+      {t:"10:00", k:"第一口", d:pick(P.m1, i), note:"1—2小勺起步，稠到能慢慢滴落"},
+      {t:"11:30", k:"小睡", sleep:true, d:"午觉，1—1.5 小时"},
+      {t:"13:00", k:"奶", d:"母乳或配方奶 180—200ml"},
+      {t:"15:00", k:"小睡", sleep:true, d:"下午短觉，约 40 分钟", note:"这一觉别超过 17 点，否则晚上不好睡"},
+      {t:"16:00", k:"奶", d:"母乳或配方奶 180ml"},
+      {t:"18:00", k:"尝味②（可选）", d:pick(P.m2, i+2), note:"接受得好再加第二顿，一次只加一种新食物"},
+      {t:"20:30", k:"睡前奶", d:"按需喂"},
+      {t:"21:00", k:"入睡", sleep:true, d:"喂完就放床，夜里醒 1—2 次算正常"}
+    ];
+  }
+  if(stageId === "s1"){
+    return [
+      {t:"07:00", k:"奶", d:"母乳或配方奶 180—200ml"},
+      {t:"08:30", k:"小睡", sleep:true, d:"上午觉，约 1 小时", note:"清醒 2.5—3 小时就该睡了"},
+      {t:"10:00", k:"辅食①", d:pick(P.m1, i), note:"先吃辅食，不够再补奶"},
+      {t:"13:00", k:"奶", d:"母乳或配方奶 180—200ml"},
+      {t:"14:00", k:"小睡", sleep:true, d:"午觉，1—1.5 小时", note:"下午这一觉比上午长，别超过 16 点半"},
+      {t:"16:00", k:"奶", d:"母乳或配方奶 180ml"},
+      {t:"17:30", k:"辅食②", d:pick(P.m2, i+2)},
+      {t:"20:00", k:"睡前奶", d:"按需喂"},
+      {t:"20:30", k:"入睡", sleep:true, d:"固定睡前流程：洗澡—换衣—喂奶—关灯"}
+    ];
+  }
+  if(stageId === "s2"){
+    return [
+      {t:"07:00", k:"奶", d:"母乳或配方奶 200ml"},
+      {t:"08:30", k:"早餐", d:pick(P.A, i)},
+      {t:"10:00", k:"小睡", sleep:true, d:"上午觉，约 45 分钟", note:"两觉之间保持 3—3.5 小时清醒"},
+      {t:"11:00", k:"奶", d:"母乳或配方奶 150ml"},
+      {t:"12:30", k:"午餐", d:pick(P.B, i), note:"配一小碗软饭，菜切碎"},
+      {t:"13:30", k:"小睡", sleep:true, d:"午觉，1.5 小时左右"},
+      {t:"15:30", k:"加餐", d:pick(P.S, i) + " + 少量奶"},
+      {t:"17:30", k:"晚餐", d:pick(P.C, i+1)},
+      {t:"20:00", k:"睡前奶", d:"母乳或配方奶 200ml"},
+      {t:"20:30", k:"入睡", sleep:true, d:"夜里多数能连睡 6—8 小时"}
+    ];
+  }
+  if(stageId === "s3"){
+    return [
+      {t:"07:00", k:"奶", d:"母乳或配方奶 200ml"},
+      {t:"08:30", k:"早餐", d:pick(P.A, i)},
+      {t:"10:00", k:"小睡", sleep:true, d:"上午短觉，30—45 分钟", note:"这一觉开始变短，有的孩子这几个月就并成一觉了"},
+      {t:"12:00", k:"午餐", d:pick(P.B, i), note:"主食约半碗，肉菜各一勺半"},
+      {t:"13:00", k:"午睡", sleep:true, d:"主午觉，1.5—2 小时", note:"全天睡 12—14 小时（含夜间），不够就先保这一觉"},
+      {t:"15:30", k:"加餐", d:pick(P.S, i) + " + 奶150ml"},
+      {t:"18:00", k:"晚餐", d:pick(P.C, i+1)},
+      {t:"20:30", k:"睡前奶", d:"母乳或配方奶 150—200ml"},
+      {t:"21:00", k:"入睡", sleep:true, d:"刷牙或漱口后再睡，别含奶睡"}
+    ];
+  }
+  return [
+    {t:"07:30", k:"早餐", d:pick(P.A, i), note:"含奶150ml，先吃后喝都行"},
+    {t:"10:00", k:"加餐", d:pick(P.S1, i)},
+    {t:"12:00", k:"午餐", d:pick(P.B, i), note:"主食半碗到一碗，菜切小块"},
+    {t:"12:45", k:"午睡", sleep:true, d:"一天就这一觉，1.5—2 小时", note:"饭后别马上躺，先玩 20 分钟再睡；15 点后别让他再睡"},
+    {t:"15:30", k:"加餐", d:pick(P.S2, i) + " + 奶150ml"},
+    {t:"18:00", k:"晚餐", d:pick(P.C, i+1)},
+    {t:"20:30", k:"睡前奶", d:"奶150ml，喝完漱口或刷牙"},
+    {t:"21:00", k:"入睡", sleep:true, d:"全天睡 11—14 小时，作息固定比睡够更重要"}
+  ];
+}
+
+function renderToday(target){
+  const nick = profile.nick ? profile.nick : "";
+  todayTitle.textContent = nick ? `${nick}的今日食谱` : "今天吃什么";
+
+  const ages = calcAges(profile, target);
+  if(!ages){
+    todayLede.textContent = "还没填宝宝生日。去设置里填一下，这一页就会按实际月龄排每天的食谱。";
+    ageText.innerHTML = `<span>未设置宝宝资料</span>`;
+    dayDateEl.textContent = fmtDate(target);
+    dayMetaEl.textContent = WEEK_CN[target.getDay()];
+    dayCardEl.style.setProperty("--stage", "#C4703F");
+    dayCardEl.style.setProperty("--stage-soft", "#F8E9DE");
+    dayCardEl.innerHTML = `<div class="day-foot" style="border-top:none">先填一下宝宝资料，食谱就会自动排出来。 <button class="btn small" id="goSettings">去设置</button></div>`;
+    const gs = document.getElementById("goSettings");
+    if(gs) gs.addEventListener("click", () => showView("settings"));
+    renderWeek(target);
+    return;
+  }
+
+  todayLede.textContent = "按宝宝的生日自动算月龄，每天打开就是当天的吃睡安排。菜按周轮换，七天不重样。";
+
+  const {actual, corr, base} = ages;
+  const monthAge = Math.max(6, Math.min(24, base.totalMonths));
+  const stageId = stageForMonth(monthAge);
+  const st = stageById(stageId);
+  const card = monthCard(monthAge);
+  const q = QUANT[stageId];
+
+  let ageLine = actual.totalMonths < 0
+    ? `<b>还没出生</b>`
+    : `<b>${actual.totalMonths}个月${actual.d}天</b>`;
+  /* 今日页只显示实际月龄，矫正口径在设置页说明，内部计算仍按矫正月龄 */
+  ageText.innerHTML = ageLine;
+
+  dayDateEl.textContent = fmtDate(target);
+  let meta = `${WEEK_CN[target.getDay()]} · ${actual.totalMonths} 个月龄，对应 ${monthAge} 月龄方案`;
+  if(ages.actual && ages.actual.totalMonths < 0){
+    const leftDays = Math.ceil((ages.birth - target) / 86400000);
+    meta = `${WEEK_CN[target.getDay()]} · 距生日还有 ${leftDays} 天，先按 6 月龄第一口方案预览`;
+  }
+  else if(base.totalMonths < 6) meta += "（还没到6月龄，先按6月龄的第一口方案看）";
+  if(base.totalMonths > 24) meta += "（已超过24月龄，按24月龄看）";
+  dayMetaEl.textContent = meta;
+
+  const rows = buildDay(stageId, target);
+  dayCardEl.style.setProperty("--stage", st.color);
+  dayCardEl.style.setProperty("--stage-soft", st.soft);
+  const fm = profile.feedMode || "home";
+  const fmo = FEED_MODES[fm] || FEED_MODES.home;
+  const mealTxt = fm === "bf" ? "2小份尝味" : st.meals;
+  dayCardEl.innerHTML = rows.map(r => `
+    <div class="meal ${r.sleep ? "sleep" : ((r.k.indexOf("奶") >= 0 || r.k.indexOf("母乳") >= 0) ? "milk" : "")}">
+      <span class="mt">${r.t}</span>
+      <span class="mk">${r.k}</span>
+      <span class="md">${linkifyDish(r.d)}${r.note ? `<small>${r.note}</small>` : ""}</span>
+    </div>`).join("") + `
+    <div class="day-foot">
+      喂养方式：<b>${fmo.name}</b>。${fmo.tip}<br>
+      今天这个阶段：<b>${st.name}</b>，辅食 <b>${mealTxt}</b>，质地 <b>${st.texture}</b>，全天奶量 <b>${q.milk}</b>。
+      菜名是搭配思路，家里有什么当季食材就换什么，做法不变。
+    </div>`;
+
+  // 本周（单独一页渲染）
+  renderWeek(target);
+
+}
+
+/* 本月页：当前月龄的重点、别做、一天安排、食物量 */
+/* 本月页「一天大概这么排」：补回标签，并把睡眠时间点并进去 */
+const SLEEP_PLAN = {
+  s0: [["08:30","小睡，40—60 分钟"],["11:30","午觉，1—1.5 小时"],["15:00","下午短觉，约 40 分钟"],["21:00","关灯放床，固定睡前流程"]],
+  s1: [["08:30","上午觉，约 1 小时"],["14:00","午觉，1—1.5 小时"],["20:30","关灯放床，固定睡前流程"]],
+  s2: [["10:00","上午觉，约 45 分钟"],["13:30","午觉，1.5 小时左右"],["20:30","关灯放床，固定睡前流程"]],
+  s3: [["10:00","上午短觉，30—45 分钟"],["13:00","主午觉，1.5—2 小时"],["21:00","关灯放床，固定睡前流程"]]
+};
+function mealTag(t, d){
+  if(/^奶|^母乳|^配方/.test(d)) return "奶";
+  const h = Number(String(t).split(":")[0]);
+  if(h < 10) return "早餐";
+  if(h >= 11 && h < 14) return "午餐";
+  if(h >= 16 && h < 19) return "晚餐";
+  return "加餐";
+}
+function planRows(plan, stageId){
+  const rows = plan.map(([t, d]) => ({t, k: mealTag(t, d), d}));
+  (SLEEP_PLAN[stageId] || SLEEP_PLAN.s3).forEach(([t, d]) => rows.push({t, k: /入睡|放床/.test(d) ? "入睡" : "小睡", d, sleep: true}));
+  return rows.sort((a, b) => a.t.localeCompare(b.t));
+}
+
+function renderThisMonth(){
+  const box = document.getElementById("thisMonth");
+  const ages = calcAges(profile, TODAY);
+  if(!ages){
+    box.innerHTML = `<div class="panel"><h3>先填宝宝生日</h3><p class="hint" style="margin:0">填好生日和喂养方式，这里就会显示这个月的安排。 <button class="btn small" data-goto="settings">去设置</button></p></div>`;
+    return;
+  }
+  const monthAge = Math.max(6, Math.min(24, ages.base.totalMonths));
+  const stageId = stageForMonth(monthAge);
+  const st = stageById(stageId);
+  const card = monthCard(monthAge);
+  const q = QUANT[stageId];
+  const monday = mondayOf(TODAY);
+
+  box.innerHTML = `
+    <div class="panel">
+      <h3>${monthAge} 月龄 · ${st.name}</h3>
+      <p class="hint" style="margin:0 0 4px">现在 ${ages.actual.totalMonths} 个月${ages.actual.d}天 · 阶段区间 ${st.range} · 辅食 ${st.meals} · 质地 ${st.texture}</p>
+      <ul>${card.points.map(p => `<li>${p}</li>`).join("")}</ul>
+    </div>
+    <div class="panel warn" style="margin-top:14px">
+      <h3>这个月别做</h3>
+      <ul><li>${card.avoid}</li>
+          <li>新食物一次一种、连吃 2—3 天，观察呕吐、腹泻、皮疹后再加下一种</li></ul>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h3>一天大概这么安排</h3>
+      <div class="day-card" style="box-shadow:none;border:none;padding:0">
+        ${planRows(card.plan, stageId).map(r => `<div class="meal ${r.sleep ? "sleep" : (/奶/.test(r.k) ? "milk" : "")}"><span class="mt">${r.t}</span><span class="mk">${r.k}</span><span class="md">${linkifyDish(r.d === "奶" ? "母乳或配方奶" : r.d)}</span></div>`).join("")}
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h3>一天的食物量（生重）</h3>
+      <div class="qgrid">
+        <div><span>奶</span><b>${q.milk}</b></div>
+        <div><span>谷类</span><b>${q.grain}</b></div>
+        <div><span>蔬菜</span><b>${q.veg}</b></div>
+        <div><span>水果</span><b>${q.fruit}</b></div>
+        <div><span>蛋</span><b>${q.egg}</b></div>
+        <div><span>肉禽鱼</span><b>${q.meat}</b></div>
+        <div><span>油</span><b>${q.oil}</b></div>
+        <div><span>盐</span><b>${q.salt}</b></div>
+      </div>
+      <p class="hint">维生素 D 每天 400IU，从出生补到 2 岁，单独补，不算在食物里。</p>
+    </div>`;
+}
+
+/* ==================== 菜谱页 ==================== */
+const RECIPES = [
+  /* —— 6—9月龄：泥糊 —— */
+  {id:"ricecereal", g:"m1", name:"强化铁米粉", age:"6月龄+", keys:["强化铁米粉"], mat:"婴儿强化铁米粉 2—3勺、温水或母乳 60—80ml",
+   steps:["水烧到 70℃ 左右，倒入碗中，再撒入米粉，边倒边搅。","静置 1 分钟搅匀，调到能挂在勺上缓慢滴落。","第一次喂 1—2 勺，观察 3 天再加量。"],
+   tip:"第一种辅食优先选强化铁米粉，不用奶瓶喂，也不要加糖加果汁调味。"},
+  {id:"porkpuree", g:"m1", name:"猪肉泥", age:"6月龄+", keys:["猪肉泥"], mat:"猪里脊 50g、姜 1 片、煮肉水 2 勺",
+   steps:["里脊切小块，冷水下锅加姜片，煮 10 分钟至无血色。","捞出加 2 勺煮肉水，用料理机打成细泥。","分装冷冻，一格约 25g，一周内吃完。"],
+   tip:"红肉是血红素铁最好的来源，满 6 月龄起每天都要有。"},
+  {id:"livermash", g:"m1", name:"肝泥", age:"6月龄+", keys:["肝泥"], mat:"猪肝或鸡肝 30g、南瓜 20g、姜 1 片",
+   steps:["肝切片，泡水 30 分钟，中间换两次水。","加姜片上锅蒸 10 分钟至全熟。","与蒸软的南瓜一起打泥，遮住腥味。"],
+   tip:"一周 1—2 次，每次 15—25g；肝的维生素A很高，不要天天吃。"},
+  {id:"yolk", g:"m1", name:"蛋黄糊", age:"6月龄+", keys:["蛋黄糊","蛋黄（半个）","蛋黄","蛋黄半个"], mat:"鸡蛋 1 个、温奶或温水 1—2 勺",
+   steps:["鸡蛋冷水下锅，水开后再煮 10 分钟至全熟。","取 1/4 个蛋黄压碎，加温液调成糊。","两周内逐步加到半个到一个整蛋黄。"],
+   tip:"蛋黄过敏时，额外加 30g 肉类补铁，并问一下医生。"},
+  {id:"codpumpkin", g:"m1", name:"鳕鱼南瓜粥", age:"6月龄+", keys:["鳕鱼南瓜粥"], mat:"鳕鱼 20g、南瓜 30g、白粥半碗",
+   steps:["鳕鱼加姜片蒸 8 分钟，去皮去刺压碎。","南瓜蒸软压泥。","两者拌进熬好的白粥，调成稠糊。"],
+   tip:"给鱼前反复捏一遍确认无刺；三文鱼、鲈鱼可以替换。"},
+  {id:"pumpkinpuree", g:"m1", name:"南瓜泥", age:"6月龄+", keys:["南瓜泥"], mat:"贝贝南瓜 50g",
+   steps:["南瓜去皮切块，蒸 12 分钟至能一压就散。","压成细泥，太干可加一勺温水或奶。"],
+   tip:"南瓜、胡萝卜、红薯可以轮换，都是甜味蔬菜，接受度高。"},
+  {id:"broccoli", g:"m1", name:"西兰花泥", age:"6月龄+", keys:["西兰花泥"], mat:"西兰花 30g",
+   steps:["西兰花掰小朵，淡盐水泡 10 分钟后冲净。","水开焯 3—4 分钟至软，捞出打泥。"],
+   tip:"绿叶菜焯水别超过 5 分钟，久煮维生素损失多。"},
+  {id:"chickenmash", g:"m1", name:"鸡肉泥", age:"6月龄+", keys:["鸡肉泥"], mat:"鸡胸肉 30g、姜 1 片、水 2 勺",
+   steps:["鸡胸切小块，冷水加姜片煮 8 分钟。","加少量煮肉水打成细泥，可掺一点南瓜或青菜泥。"],
+   tip:"鸡胸偏干，打泥时水别省，否则孩子容易噎。"},
+
+  /* —— 10—12月龄：软饭与小块 —— */
+  {id:"tomatobeef", g:"m2", name:"番茄牛肉软饭", age:"10月龄+", keys:["番茄牛肉软饭","番茄牛肉"], mat:"牛肉末 25g、番茄半个、软饭半碗、油 2g",
+   steps:["牛肉末用少量水澥开，下锅炒散至变色。","加番茄碎炒出汁，加 2 勺水焖 3 分钟。","浇在软饭上拌匀，晾到不烫嘴再喂。"],
+   tip:"牛肉末先用一点水澥开，炒出来才是散的，不会结块。"},
+  {id:"vegpancake", g:"m2", name:"蔬菜鸡蛋软饼", age:"9月龄+", keys:["蔬菜鸡蛋软饼","蔬菜鸡蛋饼"], mat:"鸡蛋 1 个、面粉 20g、碎菜末 10g、油 2g",
+   steps:["鸡蛋打散，加面粉和碎菜末调成能流动的稀糊。","平底锅小火刷薄油，倒一勺摊成小圆饼。","两面煎熟，切成手指宽的长条，让孩子自己抓。"],
+   tip:"饼越薄越好熟，厚了中间发黏，孩子嚼不动。"},
+  {id:"yamchicken", g:"m2", name:"山药鸡肉粥", age:"9月龄+", keys:["山药鸡肉粥"], mat:"山药 30g、鸡肉末 20g、大米 20g、水 300ml",
+   steps:["大米提前泡 30 分钟，加水煮 15 分钟。","山药去皮切小丁，和鸡肉末一起下锅。","再煮 10 分钟至山药能用勺背压碎。"],
+   tip:"削山药戴手套，黏液沾手会痒。"},
+  {id:"tofushrimp", g:"m2", name:"豆腐虾仁羹", age:"10月龄+", keys:["豆腐虾仁羹","虾仁豆腐"], mat:"嫩豆腐 40g、虾仁 15g、淀粉少许、水 150ml",
+   steps:["豆腐切小丁，虾仁去虾线剁碎。","水开下豆腐和虾仁，煮 3 分钟。","淋薄芡搅匀，不放盐，晾温再喂。"],
+   tip:"第一次吃虾单独试，连吃 3 天看有没有起疹子。"},
+  {id:"eggcustard", g:"m2", name:"鸡蛋羹", age:"9月龄+", keys:["鸡蛋羹"], mat:"鸡蛋 1 个、温水 1.5 倍蛋液量",
+   steps:["鸡蛋打散，加温水搅匀，过筛去泡沫。","碗上盖盘子或保鲜膜（扎孔），中火蒸 8 分钟。","关火焖 2 分钟再开盖，表面才平整。"],
+   tip:"过筛和盖盖子这两步决定了蛋羹是蜂窝还是嫩滑。"},
+  {id:"millet", g:"m2", name:"小米粥 / 南瓜小米粥", age:"9月龄+", keys:["小米粥","南瓜小米粥","小米南瓜粥","南瓜粥","小米糊"], mat:"小米 20g、水 200ml（加南瓜时南瓜 30g）",
+   steps:["小米淘洗一遍，冷水下锅。","大火煮开转小火 20 分钟，煮到米粒开花。","加南瓜的话在第 10 分钟放进去一起煮。"],
+   tip:"粥不要太稀，能挂勺的稠度才顶饱；米汤不能代替奶。"},
+  {id:"yampork", g:"m2", name:"山药排骨粥", age:"12月龄+", keys:["山药排骨粥"], mat:"排骨 2 块、山药 30g、大米 25g、姜 1 片",
+   steps:["排骨冷水焯水去浮沫，加姜片炖 40 分钟。","取清汤加大米煮 20 分钟。","加山药丁再煮 10 分钟，取排骨肉剁碎拌回粥里。"],
+   tip:"给孩子的那份不加盐，大人的汤另外调味。"},
+  {id:"fishball", g:"m2", name:"鱼肉丸", age:"12月龄+", keys:["鱼肉丸"], mat:"鱼肉泥 40g、淀粉 5g、蛋清少许",
+   steps:["鱼肉去刺剁泥，加淀粉和蛋清，顺一个方向搅到发黏。","水微开时用小勺舀成小丸下锅。","浮起后再煮 2 分钟，捞出晾温。"],
+   tip:"丸子做小一点，直径 1.5cm 以内，方便牙龈碾。"},
+  {id:"wonton", g:"m2", name:"小馄饨", age:"12月龄+", keys:["小馄饨"], mat:"猪肉白菜馅 30g、馄饨皮 5 张、紫菜少许、蛋液少许",
+   steps:["馅里加一点水顺一个方向搅上劲。","皮切成四小块，包成小只。","水开下锅煮 3 分钟，起锅前放紫菜、淋蛋液。"],
+   tip:"皮切小、馅少放，一口一个，不会噎。"},
+
+  {id:"mincedtofu", g:"m2", name:"肉末豆腐", age:"9月龄+", keys:["肉末豆腐"], mat:"嫩豆腐 40g、猪肉末 15g、淀粉少许、油 2g",
+   steps:["豆腐切小丁，用开水烫 1 分钟去豆腥。","肉末炒散，加 3 勺水烧开，下豆腐煮 2 分钟。","淋薄芡，用勺背压碎豆腐再给孩子。"],
+   tip:"豆腐蛋白质好、钙也高，一周可以安排 3—4 次。"},
+  {id:"tomatoonoodle", g:"m2", name:"番茄鸡蛋烂面", age:"9月龄+", keys:["番茄鸡蛋烂面","烂面条","烂面"], mat:"细面条 20g、番茄半个、鸡蛋 1 个",
+   steps:["面条煮到软烂，剪成 1cm 小段。","番茄去皮切碎，炒出汁后加水煮开。","淋入蛋液搅成蛋花，加面条再煮 1 分钟。"],
+   tip:"番茄先去皮，皮在嘴里嚼不烂，孩子会往外吐。"},
+  {id:"liverporridge", g:"m2", name:"猪肝末粥", age:"10月龄+", keys:["猪肝末粥","猪肝末"], mat:"猪肝 20g、大米 20g、青菜末少许、姜 1 片",
+   steps:["猪肝泡水 30 分钟，蒸熟后切成细末。","白粥煮好，加肝末和青菜末再煮 2 分钟。"],
+   tip:"一周 1 次就够，配点南瓜或番茄能压住腥味。"},
+  {id:"chickenball", g:"m3", name:"鸡肉丸", age:"12月龄+", keys:["鸡肉丸"], mat:"鸡胸肉糜 40g、淀粉 5g、胡萝卜末 5g",
+   steps:["鸡肉糜加淀粉和胡萝卜末，顺一个方向搅到发黏。","搓成 1.5cm 小丸，水微开下锅。","浮起后再煮 2 分钟，捞出晾温。"],
+   tip:"一次多做些冷冻，煮面、煮粥时直接丢几颗进去。"},
+
+  /* —— 12—24月龄：家庭菜 —— */
+  {id:"steamedfish", g:"m3", name:"清蒸鱼", age:"12月龄+", keys:["清蒸鱼","清蒸鳕鱼","清蒸鲈鱼"], mat:"鲈鱼或鳕鱼中段 1 块、姜 2 片、葱 1 段",
+   steps:["鱼洗净擦干，铺姜片，水开后上锅蒸 8—10 分钟。","倒掉盘中腥水，取中段无刺肉。","用勺背压散，滴两滴亚麻籽油。"],
+   tip:"给孩子吃鱼，先在他看不见的地方把刺挑干净，再端上桌。"},
+  {id:"eggplant", g:"m3", name:"肉末茄子", age:"12月龄+", keys:["肉末茄子"], mat:"茄子半根、肉末 20g、油 3g、蒜少许",
+   steps:["茄子切条先蒸 5 分钟，能大幅减少吸油。","肉末炒散，加茄子翻炒 2 分钟。","加 2 勺水焖软，出锅前极少盐或不放。"],
+   tip:"茄子是吸油大户，先蒸后炒这一招一定要用。"},
+  {id:"vegnoodle", g:"m3", name:"蔬菜肉末面", age:"12月龄+", keys:["蔬菜肉末面","肉末面"], mat:"面条 30g、肉末 20g、碎青菜 20g、油 2g",
+   steps:["面条煮软，用剪刀剪成 2cm 小段。","肉末炒散，加碎青菜炒软。","加面条和少量面汤同煮 1 分钟，出锅滴油。"],
+   tip:"面条剪短这一步别省，长面条孩子吸进去容易呛。"},
+  {id:"geda", g:"m3", name:"疙瘩汤", age:"13月龄+", keys:["疙瘩汤"], mat:"面粉 25g、水适量、番茄半个、鸡蛋 1 个、青菜少许",
+   steps:["面粉边滴水边用筷子搅成米粒大的小疙瘩。","番茄炒出汁加水煮开，下疙瘩煮 3 分钟。","淋蛋液、放碎青菜，再煮 1 分钟。"],
+   tip:"疙瘩要小，大了中间夹生；搅的时候水一点点加。"},
+  {id:"oats", g:"m3", name:"燕麦粥", age:"15月龄+", keys:["燕麦粥"], mat:"即食燕麦 20g、奶或水 150ml、水果少许",
+   steps:["燕麦加液体，小火煮 3 分钟至黏稠。","晾到温热，拌入压碎的水果。"],
+   tip:"选配料表只有燕麦的纯燕麦片，别买加了糖和果干的。"}
+];
+
+const REC_GROUPS = [
+  {g:"m1", label:"6—9月龄 · 泥糊与细末"},
+  {g:"m2", label:"10—12月龄 · 软饭与小块"},
+  {g:"m3", label:"12—24月龄 · 家庭菜切碎版"}
+];
+const REC_FILTERS = [{id:"all",label:"全部"+RECIPES.length+"道"},{id:"m1",label:"6—9月"},{id:"m2",label:"10—12月"},{id:"m3",label:"12—24月"}];
+
+let recFilter = "all";
+const recipeList = document.getElementById("recipeList");
+const recFilters = document.getElementById("recFilters");
+
+recFilters.innerHTML = REC_FILTERS.map(f => `<button class="chip" data-id="${f.id}" aria-pressed="${f.id==='all'}"><span>${f.label}</span></button>`).join("");
+
+function recHit(r, q){
+  const hay = [r.name, r.age, r.mat, r.tip || "", (r.keys||[]).join(" "), (r.steps||[]).join(" ")].join(" ").toLowerCase();
+  return hay.indexOf(q) >= 0;
+}
+function renderRecipes(f){
+  recFilter = f || "all";
+  const q = (document.getElementById("recSearch").value || "").trim().toLowerCase();
+  recFilters.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === recFilter));
+  const groups = recFilter === "all" ? REC_GROUPS : REC_GROUPS.filter(x => x.g === recFilter);
+  let shown = 0;
+  const html = groups.map(gr => {
+    const items = RECIPES.filter(r => r.g === gr.g && (!q || recHit(r, q)));
+    shown += items.length;
+    if(!items.length) return "";
+    return `<div class="rec-group">
+      <h3>${gr.label}</h3>
+      ${items.map(r => `
+        <details class="rec" id="rec-${r.id}">
+          <summary>
+            <span class="rc-name">${r.name}</span>
+            <span class="rc-age">${r.age}</span>
+            <span class="rc-hint"></span>
+          </summary>
+          <div class="rec-body">
+            <div class="rb"><b>材料</b><div>${r.mat}</div></div>
+            <div class="rb"><b>做法</b><ol>${r.steps.map(s => `<li>${s}</li>`).join("")}</ol></div>
+            ${r.tip ? `<div class="rb"><b>提示</b><div class="tip">${r.tip}</div></div>` : ""}
+          </div>
+        </details>`).join("")}
+    </div>`;
+  }).join("");
+  recipeList.innerHTML = shown ? html :
+    `<p class="hint" style="margin:14px 0">没搜到「${q.replace(/</g,"&lt;")}」，换个词试试，比如 南瓜、鳕鱼、豆腐。</p>`;
+}
+document.getElementById("recSearch").addEventListener("input", () => renderRecipes(recFilter));
+recFilters.addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if(!b) return;
+  renderRecipes(b.dataset.id);
+});
+
+/* ==================== 导出本周 / 本月到手机日历（.ics） ==================== */
+const pad2 = n => String(n).padStart(2,"0");
+
+function icsEsc(t){
+  return String(t).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");
+}
+function icsLocalDT(d){
+  return `${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
+}
+function icsStampUTC(d){
+  return d.toISOString().replace(/[-:]/g,"").split(".")[0] + "Z";
+}
+/* 按 75 字节折行，避免中文长描述被日历客户端截断 */
+function icsFold(line){
+  if(new TextEncoder().encode(line).length <= 74) return line;
+  const parts = []; let cur = ""; let len = 0;
+  for(const ch of line){
+    const l = new TextEncoder().encode(ch).length;
+    if(len + l > 73){ parts.push(cur); cur = " "; len = 1; }
+    cur += ch; len += l;
+  }
+  parts.push(cur);
+  return parts.join("\r\n");
+}
+
+/* 取出要排的日期：本周剩余（含今天）或本月剩余（含今天） */
+function icsDates(range){
+  const today = startOfDay(new Date());
+  const out = [];
+  if(range === "month"){
+    const last = new Date(today.getFullYear(), today.getMonth()+1, 0);
+    for(let d = new Date(today); d <= last; d.setDate(d.getDate()+1)){
+      out.push(new Date(d.getFullYear(), d.getMonth(), d.getDate()));
+    }
+  }else{
+    const dow = today.getDay() === 0 ? 7 : today.getDay();
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + (1 - dow));
+    for(let k = 0; k < 7; k++){
+      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + k);
+      if(d >= today) out.push(d);
+    }
+  }
+  return out;
+}
+
+function buildICS(range){
+  const calName = (profile.siteName || "辅食日历").trim() || "辅食日历";
+  const stamp = icsStampUTC(new Date());
+  const ev = [];
+  let count = 0;
+  const days = icsDates(range);
+
+  days.forEach(day => {
+    const ages = calcAges(profile, day);
+    if(!ages) return;
+    const monthAge = Math.max(6, Math.min(24, ages.base.totalMonths));
+    const stageId = stageForMonth(monthAge);
+    const st = stageById(stageId);
+    const rows = buildDay(stageId, day);
+    rows.forEach((r, i) => {
+      const [h, m] = String(r.t).split(":").map(Number);
+      const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, 0);
+      const isMilk = r.k.indexOf("奶") >= 0 || r.k.indexOf("母乳") >= 0;
+      const mins = r.sleep ? 60 : (isMilk ? 15 : 25);
+      const end = new Date(start.getTime() + mins * 60000);
+      const desc = [r.d, r.note || ""].filter(Boolean).join("｜");
+      ev.push("BEGIN:VEVENT",
+        `UID:fushi-${fmtISO(day)}-${i}@fushi-calendar`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${icsLocalDT(start)}`,
+        `DTEND:${icsLocalDT(end)}`,
+        `SUMMARY:${icsEsc((r.sleep ? "作息 · " : "辅食 · ") + r.k)}`,
+        `DESCRIPTION:${icsEsc(desc + "（" + monthAge + "月龄 · " + st.name + "）")}`,
+        "BEGIN:VALARM","TRIGGER:-PT10M","ACTION:DISPLAY",
+        `DESCRIPTION:${icsEsc(r.sleep ? ("该哄 " + r.t + " 的" + r.k + "了") : ("该准备 " + r.t + " 的" + r.k + "了"))}`,"END:VALARM",
+        "END:VEVENT");
+      count++;
+    });
+  });
+
+  if(!count) return {text:"", count:0, days:0};
+  const lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Fushi Calendar//CN","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    `X-WR-CALNAME:${icsEsc(calName + (range === "month" ? "·本月" : "·本周"))}`, ...ev, "END:VCALENDAR"];
+  return {text: lines.map(icsFold).join("\r\n") + "\r\n", count, days: days.length};
+}
+
+function exportICS(range){
+  const tip = document.getElementById("icsTip");
+  if(!profile.birth){ if(tip) tip.textContent = "先填生日再导"; return; }
+  const {text, count, days} = buildICS(range);
+  if(!count){ if(tip) tip.textContent = "没生成出事件"; return; }
+
+  const blob = new Blob(["\ufeff" + text], {type:"text/calendar;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `辅食提醒-${range === "month" ? "本月" : "本周"}-${days}天${count}条.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  if(tip) tip.textContent = `已生成 ${days} 天 · ${count} 条`;
+  setTimeout(() => { if(tip) tip.textContent = ""; }, 7000);
+}
+
+document.getElementById("icsWeek").addEventListener("click", () => exportICS("week"));
+document.getElementById("icsMonth").addEventListener("click", () => exportICS("month"));
+
+/* ==================== 养护页 ==================== */
+const CARES = [
+  {id:"jishi", name:"积食 / 吃多了不消化", sign:"口气发酸、肚子胀、舌苔厚、夜里翻来覆去、大便酸臭",
+   eat:"总量先减到平时的 2/3，别干脆饿一顿；吃小米粥、南瓜粥、蒸苹果、山药这类好消化的；油腻、甜食、大量生冷水果先停；奶照常给，不额外加。",
+   care:"顺时针揉肚子 5 分钟，一天 2—3 次；饭后多爬多走 10—15 分钟，别马上躺；晚饭提前、别吃太饱；连续两三天不见好，就少吃一顿辅食换成粥。",
+   red:"持续呕吐、发热、肚子胀硬一按就哭、几天不排便还腹胀。"},
+
+  {id:"fuxie", name:"腹泻", sign:"大便变稀、次数明显增多，可能有酸味或黏液",
+   eat:"不停奶、不禁食：母乳按需甚至加次数，配方奶照常；辅食走清淡路线——米粥、烂面、蒸苹果、山药、土豆，少量多餐；油、糖、果汁先停；腹泻期间不加新食物。",
+   care:"每次稀便后补液体，6 月—2 岁每次约 100ml 口服补液盐 III（或米汤加少许盐），一直补到不拉为止；记尿量，6 小时没尿要就医；每次便后温水洗、涂护臀膏；补锌 10—20mg/天、连 10—14 天，剂量问医生。",
+   red:"便里带血或果酱样、频繁呕吐喝不进水、精神差、尿少嘴干眼窝凹、高热不退、6 月龄内宝宝腹泻。"},
+
+  {id:"bianmi", name:"便秘", sign:"大便干硬成球、排便时哭、两三天以上一次",
+   eat:"加膳食纤维：西梅泥、梨泥、火龙果、西兰花、南瓜、燕麦；每天把水喝够；每餐滴几滴植物油，油太少也会便秘；别只吃精白米面。",
+   care:"顺时针揉腹 + 蹬自行车操；固定时间坐便盆 5 分钟，不强迫不训斥；开塞露、肥皂条只能应急，不能长期用来通便。",
+   red:"便中带血、腹胀伴呕吐、体重不长、超过 3—4 天且明显痛苦哭闹。"},
+
+  {id:"outu", name:"呕吐", sign:"吃进去的东西又吐出来，可能伴恶心、拒食",
+   eat:"吐完先停 1—2 小时不给固体；之后少量多次喂水或口服补液盐，每次 10—20ml、隔 5—10 分钟一次；不吐了再从米汤、稀粥开始恢复；母乳可以继续，缩短单次时间、增加次数。",
+   care:"侧卧或头偏一侧防呛；吐后清水漱口；记下次数、量和性状，看医生时能用上。",
+   red:"喷射状呕吐、吐物带血或呈绿色、伴嗜睡或前囟鼓起、6—8 小时一口水都喝不进。"},
+
+  {id:"fare", name:"发热", sign:"体温升高，可能伴食欲差、精神软",
+   eat:"不强迫吃，能吃多少算多少；水和奶多给，母乳继续；食物清淡易消化；发热期间不加新食物；鸡蛋、肉不用忌（除非已确认过敏）。",
+   care:"38.5℃ 以上或明显不舒服再用退热药，对乙酰氨基酚或布洛芬按体重算，间隔按说明书；不用酒精擦浴、不捂汗；每小时看一次精神和尿量。",
+   red:"3 个月内发热、精神差叫不醒、抽搐、呼吸急促、皮疹压之不褪色、发热超过 3 天不退。"},
+
+  {id:"yachi", name:"出牙 / 口水多", sign:"牙龈红肿发痒、爱咬东西、口水明显变多、夜里闹",
+   eat:"牙龈胀的时候给凉的：冷藏（不要冷冻）牙胶、凉苹果条，全程看护；少给甜食和含糖饮品；吃完喝口水或漱口。",
+   care:"每天用纱布或指套刷清洁牙面和牙龈，出牙就开始刷；口水勤擦干、涂一层护唇膏或凡士林防口水疹。",
+   red:"牙龈红肿流脓、发热伴明显拒食超过 24 小时。"},
+
+  {id:"shizhen", name:"湿疹 / 怀疑食物过敏", sign:"面颊、口周、肘窝膝窝起红疹、干燥脱屑、痒得抓",
+   eat:"记饮食日记：吃了什么、多久后出疹；怀疑某样食物就先停 2—3 周，再小量试一次；别一上来大范围忌口，容易营养不够；湿疹发作期不加新食物；母乳继续。",
+   care:"保湿是第一位的，每天厚涂润肤霜 2—3 次；洗澡水 37℃ 以内、5—10 分钟；衣服纯棉、剪短指甲防抓破。",
+   red:"大面积渗液或结黄痂、呼吸急促、嘴唇或眼皮肿、呕吐伴皮疹——立刻就医。"},
+
+  {id:"kesou", name:"咳嗽有痰", sign:"咳嗽、喉咙有痰音、夜里和晨起更明显",
+   eat:"温水少量多次；1 岁前绝对不能吃蜂蜜；少甜少咸、少喝果汁；不需要忌所谓「发物」，但油炸、冰的少给；奶和肉照常。",
+   care:"室内湿度保持 45%—60%；睡觉把上半身垫高一点；空心掌从下往上拍背帮助排痰；鼻涕多可以用生理盐水滴鼻。",
+   red:"呼吸费力、鼻翼扇动、嘴唇发紫、喘鸣、精神差、咳嗽超过 2 周不好。"},
+
+  {id:"yimiao", name:"打完疫苗后", sign:"接种当天可能低热、烦躁、接种处红肿",
+   eat:"当天清淡、多喝水喝奶，不加新食物；接种处有点红肿不影响吃饭。",
+   care:"24 小时内重点看体温和精神；接种部位不揉不热敷（卡介苗按医嘱处理）；发热处理同上面「发热」那张卡。",
+   red:"高热不退、抽搐、全身皮疹、接种处明显化脓。"},
+
+  {id:"tie", name:"偏瘦 / 担心缺铁", sign:"脸色偏白、不爱动、长得慢、饭量小",
+   eat:"每餐都要有红肉或鱼，肝每周 1—2 次、每次 15—25g；搭配番茄、彩椒、橙子等富含维C的食材帮铁吸收；奶量控制在 500ml 上下，奶太多会挤掉饭；少用汤水和果汁占肚子。",
+   care:"定期量身高体重，看生长曲线而不是和别的孩子比；怀疑贫血要查血常规确认，不自行买铁剂补。",
+   red:"面色明显苍白、活动后气促、吃土吃纸等异食行为。"}
+];
+
+const careList = document.getElementById("careList");
+const careSearch = document.getElementById("careSearch");
+
+function careHit(c, q){
+  return [c.name, c.sign, c.eat, c.care, c.red].join(" ").toLowerCase().indexOf(q) >= 0;
+}
+function renderCare(){
+  const q = (careSearch.value || "").trim().toLowerCase();
+  const list = q ? CARES.filter(c => careHit(c, q)) : CARES;
+  careList.innerHTML = list.length ? list.map(c => `
+  <details class="rec care" id="care-${c.id}">
+    <summary>
+      <span class="rc-name">${c.name}</span>
+      <span class="rc-sign">${c.sign}</span>
+      <span class="rc-hint"></span>
+    </summary>
+    <div class="rec-body">
+      <div class="rb"><b>怎么吃</b><div>${c.eat}</div></div>
+      <div class="rb"><b>怎么护</b><div>${c.care}</div></div>
+      <div class="rb red"><b>要就医</b><div>${c.red}</div></div>
+    </div>
+  </details>`).join("") :
+    `<p class="hint" style="margin:14px 0">没搜到「${q.replace(/</g,"&lt;")}」，换个词试试，比如 腹泻、发热、湿疹。</p>`;
+}
+careSearch.addEventListener("input", renderCare);
+renderCare();
+
+/* 菜名关键词索引，长词优先匹配 */
+const REC_INDEX = [];RECIPES.forEach(r => r.keys.forEach(k => REC_INDEX.push({k, id:r.id})));
+REC_INDEX.sort((a,b) => b.k.length - a.k.length);
+
+function linkifyDish(text){
+  return String(text).split(/( \+ )/).map(part => {
+    if(part === " + " || !part.trim()) return part;
+    const hit = REC_INDEX.find(x => part.indexOf(x.k) >= 0);
+    return hit ? `<a class="rlink" data-rec="${hit.id}">${part}</a>` : part;
+  }).join("");
+}
+
+function openRecipe(id){
+  const rec = RECIPES.find(r => r.id === id);
+  if(!rec) return;
+  if(recFilter !== "all" && recFilter !== rec.g) renderRecipes(rec.g);
+  showView("recipes");
+  renderRecipes(recFilter === "all" ? "all" : recFilter);
+  const el = document.getElementById("rec-" + id);
+  if(!el) return;
+  document.querySelectorAll("details.rec").forEach(d => d.classList.remove("hit"));
+  el.open = true;
+  el.classList.add("hit");
+  setTimeout(() => el.scrollIntoView({block:"center", behavior:"smooth"}), 80);
+  setTimeout(() => el.classList.remove("hit"), 2400);
+}
+
+document.addEventListener("click", e => {
+  const a = e.target.closest(".rlink");
+  if(!a) return;
+  e.preventDefault();
+  openRecipe(a.dataset.rec);
+});
+
+/* ==================== 本周页 ==================== */
+const weekList = document.getElementById("weekList");
+const weekLabel = document.getElementById("weekLabel");
+const weekNote = document.getElementById("weekNote");
+let weekAnchor = TODAY;
+
+function mondayOf(d){
+  const dow = d.getDay() === 0 ? 7 : d.getDay();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (1 - dow));
+}
+
+function renderWeek(target){
+  weekAnchor = target;
+  const monday = mondayOf(target);
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  weekLabel.textContent = `${monday.getFullYear()}年${monday.getMonth()+1}月${monday.getDate()}日 — ${sunday.getMonth()+1}月${sunday.getDate()}日`;
+
+  const ages = calcAges(profile, target);
+  if(!ages){
+    weekNote.textContent = "";
+    weekList.innerHTML = `<p class="hint">先在「设置」里填好宝宝生日，才能排出每天的菜单。</p>`;
+    return;
+  }
+  const monthAge = Math.max(6, Math.min(24, ages.base.totalMonths));
+  const stageId = stageForMonth(monthAge);
+  const st = stageById(stageId);
+  weekNote.textContent = `${monthAge}月龄 · ${st.name} · 辅食 ${st.meals}`;
+
+  let html = "";
+  for(let k = 0; k < 7; k++){
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + k);
+    const rows = buildDay(stageId, d);
+    const morning = rows.find(r => r.k === "早餐") || rows.find(r => r.k === "辅食①");
+    const noon = rows.find(r => r.k === "午餐") || rows.find(r => r.k === "辅食②") || rows[3];
+    const night = rows.find(r => r.k === "晚餐") || rows.find(r => r.k === "加餐");
+    html += `
+      <button class="wkcard" data-date="${fmtISO(d)}" style="--stage:${st.color};--stage-soft:${st.soft}" aria-current="${fmtISO(d) === fmtISO(target)}">
+        <div class="wkc-head">
+          <span class="wkc-dow">${WEEK_CN[d.getDay()].replace("星期","周")}</span>
+          <span class="wkc-date">${d.getMonth()+1}月${d.getDate()}日</span>
+          <span class="wkc-tag">${monthAge}月龄</span>
+        </div>
+        <div class="wkc-row"><b>早</b><span>${morning ? morning.d : "—"}</span></div>
+        <div class="wkc-row"><b>午</b><span>${noon ? noon.d : "—"}</span></div>
+        <div class="wkc-row"><b>晚</b><span>${night ? night.d : "—"}</span></div>
+      </button>`;
+  }
+  weekList.innerHTML = html;
+}
+
+weekList.addEventListener("click", e => {
+  const btn = e.target.closest(".wkcard");
+  if(!btn) return;
+  dayInput.value = btn.dataset.date;
+  renderToday(parseISO(btn.dataset.date));
+  showView("today");
+});
+document.getElementById("wkPrev").addEventListener("click", () => {
+  const d = new Date(weekAnchor.getFullYear(), weekAnchor.getMonth(), weekAnchor.getDate() - 7);
+  renderWeek(d);
+});
+document.getElementById("wkNext").addEventListener("click", () => {
+  const d = new Date(weekAnchor.getFullYear(), weekAnchor.getMonth(), weekAnchor.getDate() + 7);
+  renderWeek(d);
+});
+document.getElementById("wkThis").addEventListener("click", () => renderWeek(TODAY));
+
+document.getElementById("btnToday").addEventListener("click", () => {
+  dayInput.value = fmtISO(TODAY);
+  renderToday(TODAY);
+});
+document.getElementById("btnPrev").addEventListener("click", () => {
+  const d = parseISO(dayInput.value || fmtISO(TODAY));
+  d.setDate(d.getDate() - 1);
+  dayInput.value = fmtISO(d);
+  renderToday(d);
+});
+document.getElementById("btnNext").addEventListener("click", () => {
+  const d = parseISO(dayInput.value || fmtISO(TODAY));
+  d.setDate(d.getDate() + 1);
+  dayInput.value = fmtISO(d);
+  renderToday(d);
+});
+dayInput.addEventListener("change", () => {
+  if(!dayInput.value) dayInput.value = fmtISO(TODAY);
+  renderToday(parseISO(dayInput.value));
+});
+
+/* ==================== 月历页 ==================== */
+document.getElementById("rail").innerHTML = STAGES.map(s => `
+  <div class="rail-item">
+    <div class="r-month"><span>${s.range}</span></div>
+    <div class="r-stage"><span>${s.name}</span></div>
+    <dl>
+      <dt><span>奶量</span></dt><dd><span>${s.milk}</span></dd>
+      <dt><span>辅食</span></dt><dd><span>${s.meals}</span></dd>
+      <dt><span>质地</span></dt><dd><span>${s.texture}</span></dd>
+    </dl>
+  </div>`).join("");
+
+const filters = document.getElementById("filters");
+const CHIPS = [{id:"all",label:"全部"},{id:"s0",label:"6月"},{id:"s1",label:"7—8月"},{id:"s2",label:"9—10月"},{id:"s3",label:"11—12月"},{id:"s4",label:"13—15月"},{id:"s5",label:"16—18月"},{id:"s6",label:"19—24月"}];
+filters.innerHTML = CHIPS.map(c => `<button class="chip" data-id="${c.id}" aria-pressed="${c.id==='all'}"><span>${c.label}</span></button>`).join("");
+
+const cardsEl = document.getElementById("cards");
+let currentFilter = "all";
+
+function currentMonthAge(){
+  const ages = calcAges(profile, TODAY);
+  if(!ages) return null;
+  return Math.max(6, Math.min(24, ages.base.totalMonths));
+}
+
+function monthRangeLabel(m){
+  if(!profile.birth) return "";
+  const b = parseISO(profile.birth);
+  const s = new Date(b.getFullYear(), b.getMonth() + m, b.getDate());
+  const e = new Date(b.getFullYear(), b.getMonth() + m + 1, b.getDate() - 1);
+  return `出生满 ${m} 个月：${s.getMonth()+1}月${s.getDate()}日 — ${e.getMonth()+1}月${e.getDate()}日`;
+}
+
+function renderCards(filter){
+  const nowM = currentMonthAge();
+  const list = filter === "all" ? MONTHS : MONTHS.filter(m => m.s === filter);
+  cardsEl.innerHTML = list.map(m => {
+    const st = stageById(m.s);
+    const isNow = nowM !== null && m.m === nowM;
+    return `
+    <article class="mcard ${isNow ? "current" : ""}" style="--stage:${st.color};--stage-soft:${st.soft}">
+      ${isNow ? `<span class="now-badge">宝宝现在这个月龄</span>` : ""}
+      <div class="mhead">
+        <div class="mnum">${m.m}<small>月龄</small></div>
+        <div class="mtitle">
+          <h3>${m.title}</h3>
+          <span class="tag">${st.name} · ${st.range}</span>
+          <div class="mdate">${monthRangeLabel(m.m)}</div>
+        </div>
+      </div>
+      <div class="chips">
+        <span>奶量 <b>${m.milk}</b></span>
+        <span>辅食 <b>${m.meals}</b></span>
+        <span>质地 <b>${m.texture}</b></span>
+      </div>
+      <div class="block">
+        <h4>本月重点</h4>
+        <ul>${m.points.map(p => `<li>${p}</li>`).join("")}</ul>
+      </div>
+      <div class="block">
+        <h4>一天这样吃</h4>
+        <ol class="timeline">${m.plan.map(([t,f]) => `<li><b>${t}</b><span>${f}</span></li>`).join("")}</ol>
+      </div>
+      <div class="avoid">
+        <h4>本月别做</h4>
+        <p>${m.avoid}</p>
+      </div>
+    </article>`;
+  }).join("");
+}
+function highlightCurrentCard(){
+  const note = document.getElementById("cardsNote");
+  const nowM = currentMonthAge();
+  note.textContent = nowM ? `标出的是宝宝现在的${nowM}月龄 · 点标签只看某一阶段` : "点标签只看某一阶段";
+  renderCards(currentFilter);
+}
+filters.addEventListener("click", e => {
+  const btn = e.target.closest(".chip");
+  if(!btn) return;
+  filters.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", b === btn));
+  currentFilter = btn.dataset.id;
+  renderCards(currentFilter);
+});
+
+/* ==================== 设置页 ==================== */
+const sNick = document.getElementById("sNick");
+const sBirth = document.getElementById("sBirth");
+const sWeeks = document.getElementById("sWeeks");
+const segGender = document.getElementById("segGender");
+const segPreterm = document.getElementById("segPreterm");
+const weeksField = document.getElementById("weeksField");
+const preview = document.getElementById("preview");
+const savedTip = document.getElementById("savedTip");
+
+let draft = {...profile};
+
+function fillSettingsForm(){
+  draft = {...profile};
+  sNick.value = draft.nick || "";
+  sBirth.value = draft.birth || "";
+  sWeeks.value = draft.weeks || "";
+  const sn = document.getElementById("sSiteName");
+  if(sn) sn.value = draft.siteName || "辅食日历";
+  const sc = document.getElementById("sLogoChar");
+  if(sc) sc.value = draft.logoChar || "";
+  syncSeg();
+  renderLogoPicks();
+  renderPreview();
+}
+
+/* 外观：图标选择 */
+function renderLogoPicks(){
+  const picks = document.getElementById("logoPicks");
+  if(!picks) return;
+  const hasImg = draft.logoType === "image" && draft.logoImage;
+  let html = LOGO_ORDER.map(k => {
+    if(k === "badge"){
+      return `
+    <button type="button" class="logo-pick" data-logo="badge" aria-pressed="${draft.logoType === 'badge'}" title="文字徽章">
+      <span class="badge">${badgeChar(draft)}</span>
+    </button>`;
+    }
+    return `
+    <button type="button" class="logo-pick" data-logo="${k}" aria-pressed="${draft.logoType === 'preset' && draft.logoValue === k}" title="预设图标">
+      ${LOGO_PRESETS[k]}
+    </button>`;
+  }).join("");
+  if(hasImg){
+    html += `<button type="button" class="logo-pick" data-logo="image" aria-pressed="true" title="已上传的图片">
+      <img src="${draft.logoImage}" alt="已上传图标"></button>`;
+  }
+  picks.innerHTML = html;
+}
+document.getElementById("logoPicks").addEventListener("click", e => {
+  const b = e.target.closest(".logo-pick"); if(!b) return;
+  if(b.dataset.logo === "image"){
+    draft.logoType = "image";
+  }else if(b.dataset.logo === "badge"){
+    draft.logoType = "badge";
+    const ci = document.getElementById("sLogoChar");
+    if(ci && !ci.value) ci.value = draft.logoChar || "辅";
+  }else{
+    draft.logoType = "preset";
+    draft.logoValue = b.dataset.logo;
+  }
+  renderLogoPicks();
+  applyDraftBrand();
+});
+
+/* 上传图片：裁成正方形 128px 再存 */
+document.getElementById("logoFile").addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const tip = document.getElementById("logoFileTip");
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 128;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const s = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      draft.logoImage = canvas.toDataURL("image/png");
+      draft.logoType = "image";
+      renderLogoPicks();
+      applyDraftBrand();
+      if(tip) tip.textContent = "已选好，点下面的「保存资料」生效";
+    };
+    img.onerror = () => { if(tip) tip.textContent = "这张图读不出来，换一张试试"; };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+/* 未保存时也能先看效果 */
+function applyDraftBrand(){
+  const name = (document.getElementById("sSiteName").value || "").trim() || "辅食日历";
+  const html = logoMarkup(draft);
+  const header = document.getElementById("brandLogo");
+  const big = document.getElementById("homeLogo");
+  if(header) header.innerHTML = html;
+  if(big) big.innerHTML = html;
+  [header, big].forEach(el => { if(el) el.classList.toggle("has-badge", draft.logoType === "badge"); });
+  document.getElementById("brandName").textContent = name;
+  const kicker = document.getElementById("homeKicker");
+  if(kicker) kicker.textContent = `${name} · 满 6 月龄到 2 岁`;
+  const fb2 = document.getElementById("footBrand");
+  if(fb2) fb2.textContent = name;
+}
+document.getElementById("sSiteName").addEventListener("input", applyDraftBrand);
+document.getElementById("sLogoChar").addEventListener("input", e => {
+  draft.logoChar = e.target.value.slice(0,2);
+  draft.logoType = "badge";
+  renderLogoPicks();
+  applyDraftBrand();
+});
+
+function syncSeg(){
+  segGender.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === draft.gender));
+  segPreterm.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.v === "yes") === !!draft.preterm));
+  const segFeed = document.getElementById("segFeed");
+  segFeed.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === (draft.feedMode || "home")));
+  const ft = document.getElementById("feedTip");
+  if(ft) ft.textContent = (FEED_MODES[draft.feedMode] || FEED_MODES.home).tip;
+  weeksField.style.opacity = draft.preterm ? "1" : ".45";
+  sWeeks.disabled = !draft.preterm;
+}
+
+function renderPreview(){
+  const p = {...draft, nick: sNick.value.trim(), birth: sBirth.value, weeks: sWeeks.value};
+  if(!p.birth){
+    preview.innerHTML = `<div class="pv"><span>当前月龄</span><b>填好生日后显示</b></div>`;
+    return;
+  }
+  const ages = calcAges(p, TODAY);
+  if(!ages) return;
+  const monthAge = Math.max(6, Math.min(24, ages.base.totalMonths));
+  const st = stageById(stageForMonth(monthAge));
+  preview.innerHTML = `
+    <div class="pv"><span>实际月龄</span><b>${ages.actual.totalMonths}个月${ages.actual.d}天</b></div>
+    <div class="pv"><span>矫正月龄</span><b>${ages.corr ? `${ages.corr.totalMonths}个月${ages.corr.d}天` : "未启用"}<small>${ages.corr ? "" : "（早产可填孕周）"}</small></b></div>
+    <div class="pv"><span>当前阶段</span><b>${st.range} · ${st.name}</b></div>
+    <div class="pv"><span>建议奶量</span><b>${st.milk}</b></div>
+    <div class="pv"><span>辅食餐次</span><b>${st.meals}</b></div>
+    <div class="pv"><span>食物质地</span><b>${st.texture}</b></div>
+    <div class="pv"><span>喂养方式</span><b>${(FEED_MODES[p.feedMode] || FEED_MODES.home).name}</b></div>
+    ${ages.dueDate ? `<div class="pv"><span>折算预产期</span><b>${fmtDate(ages.dueDate)}</b></div>` : ""}`;
+}
+
+segGender.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  draft.gender = b.dataset.v; syncSeg();
+});
+segPreterm.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  draft.preterm = b.dataset.v === "yes"; syncSeg(); renderPreview();
+});
+document.getElementById("segFeed").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  draft.feedMode = b.dataset.v; syncSeg(); renderPreview();
+});
+[sNick, sBirth, sWeeks].forEach(el => el.addEventListener("input", renderPreview));
+
+document.getElementById("btnSave").addEventListener("click", () => {
+  const p = {
+    nick: sNick.value.trim(),
+    birth: sBirth.value,
+    gender: draft.gender,
+    preterm: !!draft.preterm,
+    weeks: draft.preterm ? (sWeeks.value || "") : "",
+    feedMode: draft.feedMode || "home",
+    siteName: (document.getElementById("sSiteName").value || "").trim() || "辅食日历",
+    logoType: draft.logoType,
+    logoValue: draft.logoValue,
+    logoImage: draft.logoImage,
+    logoChar: (document.getElementById("sLogoChar").value || "").trim().slice(0,2) || "辅"
+  };
+  profile = {...DEFAULT_PROFILE, ...p};
+  const ok = saveProfile(profile);
+  savedTip.textContent = ok ? "已保存" : "存储空间不足，图片请换小一点的";
+  applyBrand();
+  updateFirstRun();
+  renderPreview();
+  renderToday(parseISO(dayInput.value || fmtISO(TODAY)));
+  renderCards(currentFilter);
+  setTimeout(() => { savedTip.textContent = ""; }, 2400);
+});
+
+document.getElementById("btnClear").addEventListener("click", () => {
+  if(!confirm("清空这台设备上的宝宝资料？清空后要重新填一次生日。")) return;
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  location.reload();
+});
+document.getElementById("btnReset").addEventListener("click", () => {
+  profile = {...DEFAULT_PROFILE};
+  saveProfile(profile);
+  fillSettingsForm();
+  applyBrand();
+  renderToday(parseISO(dayInput.value || fmtISO(TODAY)));
+  renderCards(currentFilter);
+  updateFirstRun();
+  savedTip.textContent = "已清空";
+  setTimeout(() => { savedTip.textContent = ""; }, 2200);
+});
+
+/* 吸顶偏移：跟顶栏高度对齐 */
+function updateFirstRun(){
+  const el = document.getElementById("firstRun");
+  if(el) el.hidden = !!(profile && profile.birth);
+}
+function syncTopH(){
+  const h = document.querySelector("header.top");
+  const hh = h ? Math.round(h.getBoundingClientRect().height) : 64;
+  document.documentElement.style.setProperty("--topH", hh + "px");
+  const seg = document.querySelector(".seg-bar");
+  const shh = seg ? Math.round(seg.getBoundingClientRect().height) : 0;
+  document.documentElement.style.setProperty("--segH", shh > 0 ? shh + "px" : "0px");
+}
+syncTopH();
+window.addEventListener("resize", syncTopH);
+window.addEventListener("load", syncTopH);
+if(window.visualViewport) window.visualViewport.addEventListener("resize", syncTopH);
+
+/* 标题真正吸住时加一点阴影，滚回顶部就去掉 */
+function watchSticky(){
+  const h = document.querySelector("header.top");
+  const hh = h ? h.getBoundingClientRect().height : 64;
+  document.querySelectorAll(".sec-head").forEach(el => {
+    const r = el.getBoundingClientRect();
+    el.classList.toggle("on", r.top <= hh + 1 && r.bottom > hh);
+  });
+}
+window.addEventListener("scroll", () => requestAnimationFrame(watchSticky), {passive:true});
+
+/* ==================== 初始化 ==================== */
+applyBrand();
+renderToday(TODAY);
+renderCards("all");
+fillSettingsForm();
+updateFirstRun();
+(function routeFromHash(){
+  const raw = (location.hash || "#home").replace("#","");
+  const parts = raw.split("/");
+  showView(parts[0], parts[1]);
+})();
+</script>
+</body>
+</html>
