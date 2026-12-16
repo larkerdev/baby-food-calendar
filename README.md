@@ -38,7 +38,7 @@
 
 脚本会把 `辅食日历.html` 复制成 `index.html`，提交并推送到 main 分支。
 
-线上地址：https://penship2026.github.io/baby-food-calendar/
+线上地址：https://larkerdev.github.io/baby-food-calendar/
 
 ## 内容依据
 

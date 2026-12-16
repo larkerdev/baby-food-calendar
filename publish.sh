@@ -11,4 +11,4 @@ else
   git commit -m "deploy: $(date '+%Y-%m-%d %H:%M')"
 fi
 git push origin main
-echo "已推送：https://penship2026.github.io/baby-food-calendar/"
+echo "已推送：https://larkerdev.github.io/baby-food-calendar/"
